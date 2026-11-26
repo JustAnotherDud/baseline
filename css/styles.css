@@ -13,6 +13,7 @@
   --accent-a06: rgba(74,222,128,0.06);
   --accent-a08: rgba(74,222,128,0.08);
   --accent-a12: rgba(74,222,128,0.12);
+  --accent-a28: rgba(74,222,128,0.28);
   --text: #f0f0f0;
   --text2: #bbb;
   --text3: #9a9a9a;
@@ -123,6 +124,16 @@ body {
 .macro-cell:active { opacity: .8; }
 .macro-cell-label { font-family: var(--mono); font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
 .macro-cell-badge { font-family: var(--mono); font-size: 11px; }
+/* Altura fixa da linha de cima: o glifo ✓ vem de outra fonte e alargava a linha (barras desalinhadas entre células). */
+.macro-cell-label, .macro-cell-badge { line-height: 14px; }
+
+/* Barras de range (decorativas): trilho, banda do range, traço do baseline, marcador do valor. Sem transições. */
+.rbar { position: relative; height: var(--rbar-h); background: var(--surface3); border-radius: 999px; }
+.rbar-kcal  { --rbar-h: 6px; --rbar-mark: 12px; margin-top: 14px; }
+.rbar-macro { --rbar-h: 4px; --rbar-mark: 8px;  margin-top: 7px; }
+.rbar-band { position: absolute; top: 0; bottom: 0; background: var(--accent-a28); border-radius: 999px; }
+.rbar-base { position: absolute; top: 50%; width: 1px; height: var(--rbar-mark); background: var(--text3); transform: translate(-50%, -50%); }
+.rbar-dot  { position: absolute; top: 50%; width: var(--rbar-mark); height: var(--rbar-mark); border-radius: 50%; transform: translate(-50%, -50%); }
 .macro-cell-val { font-family: var(--mono); font-size: 22px; font-weight: 600; line-height: 1; }
 .macro-cell-tgt { font-family: var(--mono); font-size: 11px; color: var(--text3); }
 
@@ -527,6 +538,9 @@ input[type="number"] { font-family: var(--mono); }
   .macro-cell-label { font-size: 13px; }
   .macro-cell-tgt { font-size: 13px; }
   .macro-cell-badge { font-size: 13px; }
+  .macro-cell-label, .macro-cell-badge { line-height: 18px; }
+  .rbar-kcal  { --rbar-h: 8px; --rbar-mark: 17px; }
+  .rbar-macro { --rbar-h: 6px; --rbar-mark: 11px; }
   .entry-name { font-size: 19px; }
   .entry-detail { font-size: 16px; }
   .entry-kcal { font-size: 18px; }

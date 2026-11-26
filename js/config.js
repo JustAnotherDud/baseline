@@ -22,5 +22,5 @@ const NUTRIENTS = ['calories', 'protein', 'carbs', 'fat', 'saturated_fat', 'suga
 // { calories: fn('calories'), ... } pela ordem de NUTRIENTS.
 const mapNutrients = fn => Object.fromEntries(NUTRIENTS.map(k => [k, fn(k)]));
 
-const APP_VERSION = '20261126';
+const APP_VERSION = '20261126b';
 

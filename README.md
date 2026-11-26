@@ -25,7 +25,7 @@ Login obrigatório (Supabase Auth, email e palavra-passe, utilizador único, sig
 Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui.js`, `views/*.js`, `app.js` (último, chama `init()`).
 
 - `js/config.js`: `localDate()` e `APP_VERSION`.
-- `js/nutrition.js`: `getNutrientColor` (semáforo de aderência), `macroFloorState`, a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
+- `js/nutrition.js`: `rangeState`/`rangeColor`/`rangeText`/`adherenceColor` (ranges), `getNutrientColor` (semáforo % de fallback), `macroFloorState`, a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
 - `js/db.js`: queries do diário, scores do date picker.
 - `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `parseGramsExpr`.
 - `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático (ao voltar à app e a cada 60 s recarrega a vista atual, sem pisar um sheet aberto; se a app passou a meia-noite de Lisboa, o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje, e quem estava num dia passado ou futuro fica).
@@ -39,7 +39,7 @@ Views: Diário, Comida, Forma e Mais (Manutenção, Histórico, Estatísticas, D
 - `diary`: uma linha por item. `date`, `meal_id` (refeição do dia, FK para `meals`; `meal` é o slot antigo, ainda em uso, preenchido pelo trigger `diary_meal`), `food_id` (null em entrada rápida), `food_name`, `grams` (null em entrada rápida), `calories`, `protein`, `carbs`, `fat`, `saturated_fat`, `sugar`, `fiber`, `has_tara`, `logged_at`. Os nutrientes são um snapshot do momento do registo.
 - `daily_targets`: uma linha por `date`, escrita só pela BD (cron 7, SQL, plano 039). Nutrientes como em `diary`, mais `blocks_active` (jsonb: `core_kcal`, `activity_kcal_by_id`, `energy_diag`) e `updated_at`. Linhas anteriores a 16/11 têm a forma antiga (`work_kcal`, `gym_kcal`, `gym_planned`, `run_type_*`): a PWA mostra só o total e as macros, sem o painel de blocos.
 - `meals`: uma linha por refeição e dia (`date`, `name` opcional, `started_at` editável, `legacy_key` do slot antigo). Sem limite de refeições por dia. Vista `v_meal_day`: `no` (número calculado pela hora, só para mostrar), `is_latest`, `sort_at` (`started_at`, senão 1.ª entrada, senão criação), totais. RPC `meal_new` (cria) e `meal_suggest` (regra das 2 h). Só se apaga uma refeição vazia (`ON DELETE RESTRICT`); as vazias ficam até as apagares.
-- `app_config`: `maintenance_baseline_start` (2026-09-16: desde aí o target é manutenção pura e o delta é comparável).
+- `app_config`: `maintenance_baseline_start` (2026-09-16: desde aí o target é manutenção pura e o delta é comparável); `target_ranges` (jsonb, editado na BD: `{"reviewed_at":"2026-11-26","calories":{"min":2600,"max":2950,"why":"..."},"fat":…,"carbs":…,"protein":…,"fiber":…}`; `max: null` = sem teto, `min: null` = sem piso; sem a chave a app usa os floors de `daily_targets`).
 - `body_comp`: `date`, `weight_kg`, `body_fat_pct`, `muscle_mass_kg`, `bone_mass_kg`, `water_pct`. Preenchida pela sincronização do Garmin.
 
 ## Pesquisa de alimentos

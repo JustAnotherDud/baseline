@@ -12,19 +12,33 @@ async function getTargetsForDate(dateStr) {
   return data || null;
 }
 
+// Ranges à mão (app_config.target_ranges). Chave em falta ou erro: null (cai nas zonas %).
+// Só devolve os nutrientes com forma de range; `why` e `reviewed_at` ficam em quem os lê.
+async function fetchTargetRanges() {
+  if (!db) return null;
+  try {
+    const { data, error } = await db.from('app_config').select('value').eq('key', 'target_ranges').maybeSingle();
+    if (error || !data || !data.value || typeof data.value !== 'object') return null;
+    return data.value;
+  } catch {
+    return null;
+  }
+}
+
 async function loadToday() {
   if (!db) return;
   const gen = ++loadTodayGen;
-  const [{ data, error }, meals] = await Promise.all([
+  const [{ data, error }, meals, ranges] = await Promise.all([
     db.from('diary').select('*').eq('date', currentDate).order('logged_at'),
     fetchMeals(currentDate),
+    fetchTargetRanges(),
   ]);
   if (error) { toast('Erro ao carregar diário'); return; }
   const targets = await getTargetsForDate(currentDate)
     || { calories: 0, fat: 0, saturated_fat: 0, carbs: 0, sugar: 0, fiber: 0, protein: 0 };
   if (gen !== loadTodayGen) return;
   currentMeals = meals || [];
-  renderToday(data || [], targets);
+  renderToday(data || [], targets, ranges);
 }
 
 async function fetchMeals(dateStr) {
@@ -129,9 +143,10 @@ async function getDayScores(year, month) {
   const ny   = month === 11 ? year + 1 : year;
   const to   = `${ny}-${String(nm + 1).padStart(2, '0')}-01`;
   try {
-    const [diaryRes, targetsRes] = await Promise.all([
+    const [diaryRes, targetsRes, ranges] = await Promise.all([
       db.from('diary').select('date,calories,protein,carbs,fat').gte('date', from).lt('date', to),
       db.from('daily_targets').select('date,calories,protein,carbs,fat').gte('date', from).lt('date', to),
+      fetchTargetRanges(),
     ]);
 
     // Aggregate diary client-side by date
@@ -156,8 +171,7 @@ async function getDayScores(year, month) {
       if (!target) { result.set(date, 'neutral'); return; }
       let greens = 0;
       ['calories', 'protein', 'carbs', 'fat'].forEach(n => {
-        const pct = target[n] > 0 ? totals[n] / target[n] * 100 : 0;
-        if (getNutrientColor(n, pct) === 'var(--accent)') greens++;
+        if (adherenceColor(n, totals[n], target[n], ranges) === 'var(--accent)') greens++;
       });
       result.set(date, greens >= 3 ? 'green' : greens === 2 ? 'yellow' : 'red');
     });

@@ -19,7 +19,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
           integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
           crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261116">
+  <link rel="stylesheet" href="css/styles.css?v=20261126">
 </head>
 <body>
 
@@ -138,7 +138,7 @@
       <div id="t-kcal-display" style="padding:20px 20px 8px">
         <div style="font-family:var(--mono);font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Calorias</div>
         <div id="t-kcal" style="font-family:var(--mono);font-size:42px;font-weight:600;color:var(--accent);line-height:1">—</div>
-        <div style="font-family:var(--mono);font-size:12px;color:var(--text3);margin-top:4px">kcal</div>
+        <div id="t-kcal-sub" style="font-family:var(--mono);font-size:12px;color:var(--text3);margin-top:4px">kcal</div>
         <div id="targets-coverage-badge" style="display:none;font-family:var(--mono);font-size:11px;color:var(--orange);margin-top:8px;padding:4px 8px;background:var(--surface2);border-radius:6px"></div>
       </div>
 
@@ -148,16 +148,19 @@
           <span class="t-row-label">PROT</span>
           <span class="t-row-value" id="t-prot">—</span>
           <span class="t-row-unit">g</span>
+          <span class="t-row-why" id="t-prot-why" hidden></span>
         </div>
         <div class="t-row">
           <span class="t-row-label">CARBS</span>
           <span class="t-row-value" id="t-carb">—</span>
           <span class="t-row-unit">g</span>
+          <span class="t-row-why" id="t-carb-why" hidden></span>
         </div>
         <div class="t-row">
           <span class="t-row-label">FAT</span>
           <span class="t-row-value" id="t-fat">—</span>
           <span class="t-row-unit">g</span>
+          <span class="t-row-why" id="t-fat-why" hidden></span>
         </div>
       </div>
 
@@ -168,6 +171,7 @@
           <span class="t-row-label">Fibra</span>
           <span class="t-row-value" id="t-fiber">—</span>
           <span class="t-row-unit">g</span>
+          <span class="t-row-why" id="t-fiber-why" hidden></span>
         </div>
       </div>
 
@@ -496,17 +500,17 @@
 
 <div id="toast" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261116"></script>
-<script src="js/nutrition.js?v=20261116"></script>
-<script src="js/db.js?v=20261116"></script>
-<script src="js/ui.js?v=20261116"></script>
-<script src="js/views/diary.js?v=20261116"></script>
-<script src="js/views/log.js?v=20261116"></script>
-<script src="js/views/foods.js?v=20261116"></script>
-<script src="js/views/targets.js?v=20261116"></script>
-<script src="js/views/stats.js?v=20261116"></script>
-<script src="js/views/history.js?v=20261116"></script>
-<script src="js/views/body.js?v=20261116"></script>
-<script src="js/app.js?v=20261116"></script>
+<script src="js/config.js?v=20261126"></script>
+<script src="js/nutrition.js?v=20261126"></script>
+<script src="js/db.js?v=20261126"></script>
+<script src="js/ui.js?v=20261126"></script>
+<script src="js/views/diary.js?v=20261126"></script>
+<script src="js/views/log.js?v=20261126"></script>
+<script src="js/views/foods.js?v=20261126"></script>
+<script src="js/views/targets.js?v=20261126"></script>
+<script src="js/views/stats.js?v=20261126"></script>
+<script src="js/views/history.js?v=20261126"></script>
+<script src="js/views/body.js?v=20261126"></script>
+<script src="js/app.js?v=20261126"></script>
 </body>
 </html>

@@ -29,7 +29,7 @@ async function loadStats() {
 
   if (!db) { container.innerHTML = '<div class="loading">Sem ligação à base de dados.</div>'; return; }
 
-  const [diaryRes, targetsRes, streakRes] = await Promise.all([
+  const [diaryRes, targetsRes, streakRes, ranges] = await Promise.all([
     db.from('diary')
       .select('date,food_name,calories,protein,carbs,fat,fiber')
       .gte('date', from).lte('date', to),
@@ -39,6 +39,7 @@ async function loadStats() {
     db.from('diary')
       .select('date')
       .gte('date', streakFrom).lte('date', to),
+    fetchTargetRanges(),
   ]);
 
   const diaryRows  = diaryRes.data   || [];
@@ -115,7 +116,7 @@ async function loadStats() {
       const actual = avg[key];
       const target = tgt[key];
       const pct    = target > 0 ? actual / target * 100 : 0;
-      const color  = getNutrientColor(nutrient, pct);
+      const color  = adherenceColor(nutrient, actual, target, ranges);
       const pctStr = target > 0 ? Math.round(pct) + '%' : '—';
       return `
         <div class="stats-row">
@@ -168,7 +169,7 @@ async function loadStats() {
     let pct   = null;
     if (diary && target && target.calories > 0) {
       pct   = diary.calories / target.calories * 100;
-      color = getNutrientColor('calories', pct);
+      color = adherenceColor('calories', diary.calories, target.calories, ranges);
     }
     const titleAttr = adherenceDotText(label, pct);
     // title para desktop (hover); data-tip + tabindex para o tooltip por toque.

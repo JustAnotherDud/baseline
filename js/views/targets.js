@@ -1,7 +1,8 @@
 let currentTargetsDate  = localDate();
 let refreshTargetsGen   = 0;
 
-const TARGET_FIELD_IDS = ['t-kcal','t-fat','t-carb','t-fiber','t-prot'];
+const NO_VAL = '—';   // valor em falta
+const TARGET_FIELD_IDS =['t-kcal','t-fat','t-carb','t-fiber','t-prot'];
 
 // Data da prova: muda-se à mão. As semanas até lá (T) calculam-se sempre.
 const PORTO_MARATHON_DATE = '2026-11-08';
@@ -104,6 +105,17 @@ function energyNotes(diag) {
   return notes;
 }
 
+// Valor de uma linha: o range (app_config.target_ranges) se existir, senão o fallback.
+// `why` (DM Sans) por baixo, só com range e texto.
+function setTargetRow(id, range, fallback) {
+  const txt = rangeText(range);
+  document.getElementById(id).textContent = txt || fallback;
+  const why = document.getElementById(id + '-why');
+  const w = txt && range.why ? String(range.why) : '';
+  why.textContent = w;
+  why.hidden = !w;
+}
+
 async function refreshTargets() {
   const gen = ++refreshTargetsGen;
   document.getElementById('targets-loading').style.display = 'block';
@@ -111,9 +123,13 @@ async function refreshTargets() {
 
   updateCountdownBadge();
 
-  const targetsResult = db
-    ? await db.from('daily_targets').select('*').eq('date', currentTargetsDate).maybeSingle()
-    : { data: null };
+  const [targetsResult, ranges] = await Promise.all([
+    db
+      ? db.from('daily_targets').select('*').eq('date', currentTargetsDate).maybeSingle()
+      : { data: null },
+    fetchTargetRanges(),
+  ]);
+  const rg = ranges || {};
 
   if (gen !== refreshTargetsGen) return;
 
@@ -136,6 +152,12 @@ async function refreshTargets() {
 
   if (!row) {
     TARGET_FIELD_IDS.forEach(id => { document.getElementById(id).textContent = '—'; });
+    document.getElementById('t-kcal').textContent = rangeText(rg.calories) || NO_VAL;
+    document.getElementById('t-kcal-sub').textContent = 'kcal';
+    setTargetRow('t-prot', rg.protein, NO_VAL);
+    setTargetRow('t-carb', rg.carbs, NO_VAL);
+    setTargetRow('t-fat', rg.fat, NO_VAL);
+    setTargetRow('t-fiber', rg.fiber, NO_VAL);
     hint.textContent = 'Sem alvo para esta data.';
     show(hint);
     return;
@@ -156,11 +178,14 @@ async function refreshTargets() {
     show(coverageEl, 'inline-block');
   }
 
-  document.getElementById('t-kcal').textContent  = Number.isFinite(+row.calories) && row.calories != null ? roundTo(+row.calories, 50) : '—';
-  document.getElementById('t-fat').textContent   = row.fat      ?? '—';
-  document.getElementById('t-carb').textContent  = row.carbs    ?? '—';
-  document.getElementById('t-fiber').textContent = row.fiber    ?? '—';
-  document.getElementById('t-prot').textContent  = row.protein  ?? '—';
+  const baseKcal = Number.isFinite(+row.calories) && row.calories != null ? roundTo(+row.calories, 50) : NO_VAL;
+  const kcalRange = rangeText(rg.calories);
+  document.getElementById('t-kcal').textContent = kcalRange || baseKcal;
+  document.getElementById('t-kcal-sub').textContent = kcalRange ? `kcal · baseline ${baseKcal}` : 'kcal';
+  setTargetRow('t-fat',   rg.fat,     row.fat     ?? NO_VAL);
+  setTargetRow('t-carb',  rg.carbs,   row.carbs   ?? NO_VAL);
+  setTargetRow('t-fiber', rg.fiber,   row.fiber   ?? NO_VAL);
+  setTargetRow('t-prot',  rg.protein, row.protein ?? NO_VAL);
 
   const { chips, sum } = currentShape ? deriveBlocks(blocks) : { chips: [] };
   if (chips.length) {

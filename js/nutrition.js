@@ -36,6 +36,42 @@ function macroFloorState(key, actual, floor) {
   return { status: 'met', pct };
 }
 
+// Ranges à mão (app_config.target_ranges): {min, max}; null = sem piso/teto.
+// Devolve null sem range ou sem limites. Limites contam como dentro; diff é inteiro, positivo.
+function rangeState(actual, range) {
+  if (!range) return null;
+  const hasMin = range.min != null, hasMax = range.max != null;
+  if (!hasMin && !hasMax) return null;
+  const val = Math.round(actual);
+  if (hasMin && val < range.min) return { status: 'below', diff: Math.round(range.min - val) };
+  if (hasMax && val > range.max) return { status: 'above', diff: Math.round(val - range.max) };
+  return { status: 'in', diff: 0 };
+}
+
+// Dentro = accent, fora = vermelho; sem zona amarela. null sem range.
+function rangeColor(actual, range) {
+  const st = rangeState(actual, range);
+  if (!st) return null;
+  return st.status === 'in' ? 'var(--accent)' : 'var(--red)';
+}
+
+// "70–110", "≥120", "≤X"; '' sem limites.
+function rangeText(range) {
+  if (!range) return '';
+  const hasMin = range.min != null, hasMax = range.max != null;
+  if (hasMin && hasMax) return `${range.min}–${range.max}`;
+  if (hasMin) return `≥${range.min}`;
+  if (hasMax) return `≤${range.max}`;
+  return '';
+}
+
+// Cor de aderência de um nutriente: range se existir, senão as zonas % sobre o alvo.
+function adherenceColor(nutrient, actual, target, ranges) {
+  const c = ranges ? rangeColor(actual, ranges[nutrient]) : null;
+  if (c) return c;
+  return getNutrientColor(nutrient, target > 0 ? actual / target * 100 : 0);
+}
+
 // Aderência calórica (Estatísticas): texto do ponto de um dia ("05/10 · 94%").
 function adherenceDotText(label, pct) {
   return pct !== null && pct !== undefined ? `${label} · ${Math.round(pct)}%` : `${label} · sem dados`;

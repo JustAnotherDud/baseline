@@ -65,6 +65,26 @@ function rangeText(range) {
   return '';
 }
 
+// Escala das barras de range: {start, end} ou null sem limites.
+// 'kcal' com min e max: o range ocupa o terço do meio. Resto (macros, ou kcal sem min/max):
+// começa em 0; com max acaba em max*1.25; só com min acaba em min*1.6*1.25 (min a 50%).
+function rangeBarScale(range, kind) {
+  if (!range) return null;
+  const hasMin = range.min != null, hasMax = range.max != null;
+  if (!hasMin && !hasMax) return null;
+  if (kind === 'kcal' && hasMin && hasMax) {
+    const span = range.max - range.min;
+    return { start: range.min - span, end: range.max + span };
+  }
+  return { start: 0, end: hasMax ? range.max * 1.25 : range.min * 1.6 * 1.25 };
+}
+
+// Posição em % (0 a 100) de um valor na escala; escala degenerada = 0.
+function rangeBarPos(value, scale) {
+  if (!scale || !(scale.end > scale.start)) return 0;
+  return Math.min(100, Math.max(0, (value - scale.start) / (scale.end - scale.start) * 100));
+}
+
 // Cor de aderência de um nutriente: range se existir, senão as zonas % sobre o alvo.
 function adherenceColor(nutrient, actual, target, ranges) {
   const c = ranges ? rangeColor(actual, ranges[nutrient]) : null;

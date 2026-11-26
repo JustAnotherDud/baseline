@@ -55,6 +55,19 @@ function rangeBadgeHtml(st, cls) {
   return `<span class="${cls}" style="color:var(--red)">${up ? '+' : SIGNED_MINUS}${st.diff} ${up ? '↑' : '↓'}</span>`;
 }
 
+// Barra de range (decorativa): trilho, banda min..max, traço do baseline (se houver) e
+// marcador do valor (só com `value` != null). kind: 'kcal' ou 'macro' (escala e tamanhos).
+function rangeBarHtml(range, kind, value, baseline, color) {
+  const scale = rangeBarScale(range, kind);
+  if (!scale) return '';
+  const pos = v => rangeBarPos(v, scale).toFixed(2);
+  const left = range.min != null ? +pos(range.min) : 0;
+  const right = range.max != null ? +pos(range.max) : 100;
+  const base = baseline > 0 ? `<span class="rbar-base" style="left:${pos(baseline)}%"></span>` : '';
+  const dot = value != null ? `<span class="rbar-dot" style="left:${pos(value)}%;background:${color}"></span>` : '';
+  return `<div class="rbar rbar-${kind}" aria-hidden="true"><span class="rbar-band" style="left:${left}%;width:${right - left}%"></span>${base}${dot}</div>`;
+}
+
 // ranges: app_config.target_ranges (ou null). Por nutriente, range com limites manda; senão, o
 // comportamento antigo (floors de daily_targets, hidratos residuais, zonas %).
 function renderToday(entries, t, ranges) {
@@ -124,7 +137,8 @@ function renderToday(entries, t, ranges) {
       valLine = `<span class="macro-cell-val" style="color:${m.color}">${val}</span>`;
       const st = hasData ? rangeState(m.actual, rg[m.key]) : null;
       if (st) topRight = rangeBadgeHtml(st, 'macro-cell-badge');
-      rngLine = `<div class="macro-cell-tgt" style="margin-top:3px">${rngTxt}</div>`;
+      rngLine = `<div class="macro-cell-tgt" style="margin-top:3px">${rngTxt}</div>`
+        + rangeBarHtml(rg[m.key], 'macro', hasData ? m.actual : null, t[m.key], rangeColor(m.actual, rg[m.key]));
     } else if (m.role === 'residual') {
       // Hidratos: cor própria + % informativa (neutra) — nunca sinalizado.
       const pct = (hasTargets && m.target > 0) ? Math.round(rawPct(m.actual, m.target)) : null;
@@ -161,6 +175,7 @@ function renderToday(entries, t, ranges) {
       <span class="diary-kcal-tgt" style="cursor:pointer" onclick="go('targets')" title="Ver baseline de manutenção">${hasTargets && !kcalTxt ? '/ ' + t.calories + ' kcal' : 'kcal'}</span>
       ${kcalRight}
     </div>
+    ${rangeBarHtml(rg.calories, 'kcal', hasData ? tot.kcal : null, t.calories, rangeColor(tot.kcal, rg.calories))}
     <div class="macro-grid">${cellsHTML}</div>`;
 
   // Tap handlers → open nutrient ranking

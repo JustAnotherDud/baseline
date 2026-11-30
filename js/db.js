@@ -1,23 +1,18 @@
 let loadTodayGen = 0;
 let currentMeals = [];   // v_meal_day do dia em vista (ordem do dia; `no` só para mostrar)
 
-// Sem linha para a data: null (sem target).
-async function getTargetsForDate(dateStr) {
+// Baseline de manutenção do dia (daily_targets.calories); null sem linha.
+async function getBaselineForDate(dateStr) {
   if (!db) return null;
-  const { data } = await db
-    .from('daily_targets')
-    .select('calories,fat,saturated_fat,carbs,sugar,fiber,protein')
-    .eq('date', dateStr)
-    .maybeSingle();
-  return data || null;
+  const { data } = await db.from('daily_targets').select('calories').eq('date', dateStr).maybeSingle();
+  return data && data.calories > 0 ? +data.calories : null;
 }
 
-// Ranges à mão (app_config.target_ranges). Chave em falta ou erro: null (cai nas zonas %).
-// Só devolve os nutrientes com forma de range; `why` e `reviewed_at` ficam em quem os lê.
-async function fetchTargetRanges() {
+// app_config.goals inteiro ({active, goals, ...}). Chave em falta ou erro: null (sem estados).
+async function fetchGoals() {
   if (!db) return null;
   try {
-    const { data, error } = await db.from('app_config').select('value').eq('key', 'target_ranges').maybeSingle();
+    const { data, error } = await db.from('app_config').select('value').eq('key', 'goals').maybeSingle();
     if (error || !data || !data.value || typeof data.value !== 'object') return null;
     return data.value;
   } catch {
@@ -25,20 +20,32 @@ async function fetchTargetRanges() {
   }
 }
 
+// Linhas de v_day_totals da janela de avgDelta7 (7 dias antes de refDate, nunca hoje).
+async function fetchDeltaWindow(refDate) {
+  if (!db) return [];
+  const today = localDate();
+  const end = refDate < today ? refDate : today;
+  const d = new Date(end + 'T12:00:00');
+  d.setDate(d.getDate() - 7);
+  const { data } = await db.from('v_day_totals').select('date,n_entries,delta_kcal,is_gap')
+    .gte('date', localDate(d)).lt('date', end);
+  return data || [];
+}
+
 async function loadToday() {
   if (!db) return;
   const gen = ++loadTodayGen;
-  const [{ data, error }, meals, ranges] = await Promise.all([
+  const [{ data, error }, meals, goals, baseline, deltaRows] = await Promise.all([
     db.from('diary').select('*').eq('date', currentDate).order('logged_at'),
     fetchMeals(currentDate),
-    fetchTargetRanges(),
+    fetchGoals(),
+    getBaselineForDate(currentDate),
+    fetchDeltaWindow(currentDate),
   ]);
   if (error) { toast('Erro ao carregar diário'); return; }
-  const targets = await getTargetsForDate(currentDate)
-    || { calories: 0, fat: 0, saturated_fat: 0, carbs: 0, sugar: 0, fiber: 0, protein: 0 };
   if (gen !== loadTodayGen) return;
   currentMeals = meals || [];
-  renderToday(data || [], targets, ranges);
+  renderToday(data || [], baseline, activeGoal(goals), avgDelta7(deltaRows, currentDate, localDate()));
 }
 
 async function fetchMeals(dateStr) {
@@ -143,11 +150,12 @@ async function getDayScores(year, month) {
   const ny   = month === 11 ? year + 1 : year;
   const to   = `${ny}-${String(nm + 1).padStart(2, '0')}-01`;
   try {
-    const [diaryRes, targetsRes, ranges] = await Promise.all([
+    const [diaryRes, targetsRes, goals] = await Promise.all([
       db.from('diary').select('date,calories,protein,carbs,fat').gte('date', from).lt('date', to),
-      db.from('daily_targets').select('date,calories,protein,carbs,fat').gte('date', from).lt('date', to),
-      fetchTargetRanges(),
+      db.from('daily_targets').select('date,calories').gte('date', from).lt('date', to),
+      fetchGoals(),
     ]);
+    const goal = activeGoal(goals);
 
     // Aggregate diary client-side by date
     const diaryMap = new Map();
@@ -164,14 +172,16 @@ async function getDayScores(year, month) {
     const targetsMap = new Map();
     (targetsRes.data || []).forEach(t => targetsMap.set(t.date, t));
 
-    // Score each day that has diary entries
+    // Score de cada dia com entradas: quantos de kcal/P/C/F dentro do objetivo ativo (kcal pelo
+    // baseline desse dia). Sem baseline ou sem objetivo: neutro.
     const result = new Map();
     diaryMap.forEach((totals, date) => {
       const target = targetsMap.get(date);
-      if (!target) { result.set(date, 'neutral'); return; }
+      const rg = target ? goalRanges(goal, target.calories) : null;
+      if (!rg || !rg.calories) { result.set(date, 'neutral'); return; }
       let greens = 0;
       ['calories', 'protein', 'carbs', 'fat'].forEach(n => {
-        if (adherenceColor(n, totals[n], target[n], ranges) === 'var(--accent)') greens++;
+        if (rangeColor(totals[n], rg[n]) === 'var(--accent)') greens++;
       });
       result.set(date, greens >= 3 ? 'green' : greens === 2 ? 'yellow' : 'red');
     });

@@ -1,11 +1,8 @@
 let currentTargetsDate  = localDate();
 let refreshTargetsGen   = 0;
 
-const NO_VAL = '—';   // valor em falta
-const TARGET_FIELD_IDS =['t-kcal','t-fat','t-carb','t-fiber','t-prot'];
-
-// Data da prova: muda-se à mão. As semanas até lá (T) calculam-se sempre.
-const PORTO_MARATHON_DATE = '2026-11-08';
+const NO_VAL = '—';    // valor em falta
+let currentGoals = null;    // app_config.goals lido no último refresh
 
 async function loadTargetsForm() {
   currentTargetsDate = localDate();
@@ -22,18 +19,75 @@ function updateTargetsDateLabel() {
   el.textContent = currentTargetsDate === today ? `Hoje — ${label}` : label;
 }
 
-function weeksToPorto() {
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const race  = new Date(PORTO_MARATHON_DATE + 'T00:00:00');
-  return Math.round((race - today) / (7 * 86400000));
+const GOAL_ROWS = [
+  { key: 'calories', label: 'Calorias', unit: 'kcal' },
+  { key: 'protein',  label: 'PROT',     unit: 'g' },
+  { key: 'carbs',    label: 'CARBS',    unit: 'g' },
+  { key: 'fat',      label: 'FAT',      unit: 'g' },
+  { key: 'fiber',    label: 'Fibra',    unit: 'g' },
+];
+
+// Seletor (um <option> por objetivo) e description do ativo. Texto da BD: só textContent/Option.
+function renderGoalPicker(goals) {
+  const sel = document.getElementById('goal-select');
+  const desc = document.getElementById('goal-desc');
+  sel.innerHTML = '';
+  const all = goals && goals.goals && typeof goals.goals === 'object' ? goals.goals : {};
+  Object.entries(all).forEach(([k, g]) => sel.add(new Option((g && g.label) || k, k, false, k === goals.active)));
+  sel.disabled = !Object.keys(all).length;
+  const g = activeGoal(goals);
+  desc.textContent = g ? (g.description || '') : 'Sem objetivo ativo em app_config.goals.';
 }
 
-function updateCountdownBadge() {
-  const el = document.getElementById('countdown-badge');
-  if (!el) return;
-  const T = weeksToPorto();
-  el.textContent = T >= 0 ? `T-${T}` : `T+${-T}`;
-  el.classList.remove('countdown-badge-empty');
+// Tabela mín / ideal / máx do objetivo ativo. kcal: absolutas do dia ("2762") com o delta por baixo
+// ("(−300)"); sem baseline, só o delta. why por baixo de cada linha.
+function renderGoalTable(goal, baseline) {
+  const el = document.getElementById('goal-table');
+  el.innerHTML = '';
+  if (!goal) return;
+  const rg = goalRanges(goal, baseline);
+  const cell = (cls, text, sub) => {
+    const c = document.createElement('div');
+    c.className = cls;
+    c.textContent = text;
+    if (sub) {
+      const s = document.createElement('div');
+      s.className = 'goal-sub';
+      s.textContent = sub;
+      c.appendChild(s);
+    }
+    return c;
+  };
+  ['', 'mín', 'ideal', 'máx'].forEach(h => el.appendChild(cell('goal-th', h)));
+  const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+  GOAL_ROWS.forEach(({ key, label, unit }) => {
+    const spec = goal[key];
+    if (!spec) return;
+    el.appendChild(cell('goal-label', label, unit));
+    ['min', 'ideal', 'max'].forEach(f => {
+      if (spec[f] == null) { el.appendChild(cell('goal-val goal-none', NO_VAL)); return; }
+      if (key !== 'calories') { el.appendChild(cell('goal-val', String(spec[f]))); return; }
+      const abs = rg.calories ? rg.calories[f] : null;
+      el.appendChild(abs != null
+        ? cell('goal-val', String(abs), `(${signed(+spec[f])})`)
+        : cell('goal-val', signed(+spec[f])));
+    });
+    if (spec.why) el.appendChild(cell('goal-why', String(spec.why)));
+  });
+}
+
+// Muda goals.active na BD: lê o value atual, troca só `active`, grava o objeto inteiro.
+async function onGoalChange(key) {
+  if (!db) return;
+  const { data, error } = await db.from('app_config').select('value').eq('key', 'goals').maybeSingle();
+  if (error || !data || !data.value || !data.value.goals || !data.value.goals[key]) {
+    toast('Erro ao ler objetivos');
+    return refreshTargets();
+  }
+  const value = { ...data.value, active: key };
+  const { error: upErr } = await db.from('app_config').update({ value }).eq('key', 'goals');
+  if (upErr) toast('Erro ao gravar objetivo');
+  await refreshTargets();
 }
 
 // Blocos da forma actual de blocks_active (plans/039 fase 3): `core_kcal` e
@@ -105,35 +159,24 @@ function energyNotes(diag) {
   return notes;
 }
 
-// Valor de uma linha: o range (app_config.target_ranges) se existir, senão o fallback.
-// `why` (DM Sans) por baixo, só com range e texto.
-function setTargetRow(id, range, fallback) {
-  const txt = rangeText(range);
-  document.getElementById(id).textContent = txt || fallback;
-  const why = document.getElementById(id + '-why');
-  const w = txt && range.why ? String(range.why) : '';
-  why.textContent = w;
-  why.hidden = !w;
-}
-
 async function refreshTargets() {
   const gen = ++refreshTargetsGen;
   document.getElementById('targets-loading').style.display = 'block';
   document.getElementById('targets-display').style.opacity = '0.4';
 
-  updateCountdownBadge();
-
-  const [targetsResult, ranges] = await Promise.all([
+  const [targetsResult, goals] = await Promise.all([
     db
-      ? db.from('daily_targets').select('*').eq('date', currentTargetsDate).maybeSingle()
+      ? db.from('daily_targets').select('calories,blocks_active,updated_at').eq('date', currentTargetsDate).maybeSingle()
       : { data: null },
-    fetchTargetRanges(),
+    fetchGoals(),
   ]);
-  const rg = ranges || {};
 
   if (gen !== refreshTargetsGen) return;
 
   const row = (targetsResult && targetsResult.data) || null;
+  currentGoals = goals;
+  renderGoalPicker(goals);
+  renderGoalTable(activeGoal(goals), row ? +row.calories : null);
 
   document.getElementById('targets-loading').style.display = 'none';
   document.getElementById('targets-display').style.opacity = '1';
@@ -151,20 +194,15 @@ async function refreshTargets() {
   [hint, blocksEl, warningEl, noteEl, pushTime, coverageEl].forEach(el => show(el, 'none'));
 
   if (!row) {
-    TARGET_FIELD_IDS.forEach(id => { document.getElementById(id).textContent = '—'; });
-    document.getElementById('t-kcal').textContent = rangeText(rg.calories) || NO_VAL;
+    document.getElementById('t-kcal').textContent = NO_VAL;
     document.getElementById('t-kcal-sub').textContent = 'kcal';
-    setTargetRow('t-prot', rg.protein, NO_VAL);
-    setTargetRow('t-carb', rg.carbs, NO_VAL);
-    setTargetRow('t-fat', rg.fat, NO_VAL);
-    setTargetRow('t-fiber', rg.fiber, NO_VAL);
-    hint.textContent = 'Sem alvo para esta data.';
+    hint.textContent = 'Sem baseline para esta data.';
     show(hint);
     return;
   }
 
   // Só a forma actual (energy_diag com energy_delta_kcal) mostra blocos e notas;
-  // datas antigas mostram o total e as macros.
+  // datas antigas mostram só o total.
   const blocks = row.blocks_active;
   const diag = blocks?.energy_diag ?? null;
   const currentShape = !!diag && Object.hasOwn(diag, 'energy_delta_kcal');
@@ -178,14 +216,9 @@ async function refreshTargets() {
     show(coverageEl, 'inline-block');
   }
 
-  const baseKcal = Number.isFinite(+row.calories) && row.calories != null ? roundTo(+row.calories, 50) : NO_VAL;
-  const kcalRange = rangeText(rg.calories);
-  document.getElementById('t-kcal').textContent = kcalRange || baseKcal;
-  document.getElementById('t-kcal-sub').textContent = kcalRange ? `kcal · baseline ${baseKcal}` : 'kcal';
-  setTargetRow('t-fat',   rg.fat,     row.fat     ?? NO_VAL);
-  setTargetRow('t-carb',  rg.carbs,   row.carbs   ?? NO_VAL);
-  setTargetRow('t-fiber', rg.fiber,   row.fiber   ?? NO_VAL);
-  setTargetRow('t-prot',  rg.protein, row.protein ?? NO_VAL);
+  // Valor exato: é o mesmo que soma às kcal da tabela e do Diário ("manutenção 3062").
+  document.getElementById('t-kcal').textContent = row.calories > 0 ? String(Math.round(+row.calories)) : NO_VAL;
+  document.getElementById('t-kcal-sub').textContent = 'kcal · Núcleo + Atividade';
 
   const { chips, sum } = currentShape ? deriveBlocks(blocks) : { chips: [] };
   if (chips.length) {

@@ -47,19 +47,7 @@ A cor nunca é o único sinal: cada valor colorido leva o label (P/C/F) ou a uni
 
 ### 1.4 Aderência
 
-Fonte principal: os ranges à mão em `app_config.target_ranges` (`min`/`max` por nutriente, `null` = sem piso ou teto, `why` = razão). `rangeState`/`rangeColor` em `nutrition.js`: dentro (limites incluídos) é `--accent`, fora é `--red`. Sem zona amarela. Os ranges são os actuais e aplicam-se a todo o histórico (Diário, Estatísticas, score do calendário); nada se guarda por data. Edita-se na BD, não na app.
-
-Fallback, quando não há range para o nutriente: `getNutrientColor(nutrient, pct)` em `nutrition.js` é a única fonte das zonas:
-
-| Nutriente | Verde | Amarelo | Vermelho |
-|---|---|---|---|
-| calories | 90–110% | 80–90 / 110–120 | resto |
-| protein | 86–130% | 63–86 / 130–150 | resto |
-| fat | 85–160% | 54–85 / 160–200 | resto |
-| carbs | 85–135% | 70–85 / 135–150 | resto |
-| fiber | ≥90% | ≥70% | <70% |
-
-Qualquer elemento novo que mostre aderência usa `adherenceColor(nutrient, actual, target, ranges)`, que escolhe entre as duas.
+Fonte única: o objetivo ativo em `app_config.goals` (`min`/`ideal`/`max` por nutriente, `null` = sem piso ou teto, `why` = razão). As kcal são delta sobre o baseline do dia (`daily_targets.calories`); os macros são gramas. `goalRanges(goal, baseline)` em `nutrition.js` devolve os limites absolutos do dia; `rangeState`/`rangeColor`: dentro (limites incluídos) é `--accent` e `✓`, abaixo `−X ↓` e acima `+X ↑` a `--red`. Sem zona amarela. O ideal não muda o estado: é só o traço na barra. O objetivo ativo aplica-se a todo o histórico (Diário, Estatísticas, score do calendário), com o baseline de cada dia. Valores editam-se na BD; a app só troca o ativo (Targets). Sem objetivo: sem estados (valores neutros).
 
 ## 2. Tipografia
 
@@ -87,7 +75,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 ## 3. Componentes
 
 - **View header** (`.view-header`): sticky, título mono uppercase. Views internas (Targets, Stats, Settings) têm `←` para `go('mais')`.
-- **Resumo de macros** (`renderToday`): kcal com a cor do range e grid de 4 colunas F · C · P · Fib. Com range: a cor do valor é a da macro; o canto superior direito da célula mostra `✓` verde ou `+X ↑` / `−X ↓` vermelho, e por baixo o range (`70–110`, `≥120`, `≤X`). Barras de range decorativas (`aria-hidden`, sem transições) na linha das kcal (trilho 6px) e em cada célula, por baixo do range (trilho 4px): trilho `--surface3`, banda `--accent-a28` de min a max (sem max até 100%, sem min desde 0%), traço de 1px `--text3` na baseline de `daily_targets` (omitido sem baseline) e marcador na cor de `rangeColor` (omitido sem entradas). Escalas (`rangeBarScale`): kcal com min e max vai de min−(max−min) a max+(max−min), o range no terço do meio; macros (e kcal sem min ou max) vão de 0 a max×1,25, ou só com min a min×2 (min a 50%). Posição = `rangeBarPos`, com clamp 0 a 100%. Na linha das kcal: `✓ 2600–2950` ou `+X ↑ …` / `−X ↓ …`, e por baixo `Δ −82 vs 2942` (consumido menos baseline de `daily_targets`; sem baseline, omite). Sem range, fallback: proteína, gordura e fibra são mínimos de `daily_targets` (abaixo mostra `−Xg ↓` e %, atingido `✓`); hidratos são residuais (% neutra, nunca sinalizados).
+- **Resumo de macros** (`renderToday`): kcal com a cor do estado e grid de 4 colunas F · C · P · Fib, tudo pelo objetivo ativo (`goalRanges`). Célula: valor na cor da macro; no canto superior direito `✓` verde ou `+X ↑` / `−X ↓` vermelho; por baixo o range (`55–90`, `≥120`). Barras decorativas (`aria-hidden`, sem transições) na linha das kcal (trilho 6px) e em cada célula (trilho 4px): trilho `--surface3`, banda `--accent-a28` de min a max (sem max até 100%), traço de 1px `--text3` no ideal e marcador na cor do estado (omitido sem entradas). Escalas (`rangeBarScale`): kcal vai de min−(max−min) a max+(max−min), a banda no terço do meio; macros de 0 a max×1,25, ou só com min a min×2 (min a 50%). Linha das kcal à direita: `✓ 2562–2962` (ou `+X ↑ …` / `−X ↓ …`) e por baixo `ideal 2762 · manutenção 3062` (parte no ` · ` em ecrã estreito). Por baixo da barra: `7 dias: −124/dia vs manutenção` (`avgDelta7`: média de `v_day_totals.delta_kcal` dos 7 dias antes da data com registos, nunca hoje; menos de 3 dias, omite). Sem baseline no dia: só o total de kcal; os macros continuam.
 - **Chips de dados** (`tChip(label, valHtml, extraHtml, opts)`): label 9px, valor 16px, linha extra opcional. `.msc-tap` só se abre detalhe real. Grid de 4: `.stat-row-4`.
 - **Sheets** (`.sheet-overlay` + `.sheet`): o único padrão modal. Criar com `ensureSheet`. Abrir chama `pushSheetState()`. Fecha por overlay, `×` ou Voltar. Um sheet aberto a partir de outro fica num z superior.
 
@@ -130,7 +118,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 
 - **Sem build.** Um utilizador, sessões curtas: um bundler não se paga. Preço: ordem de scripts manual, `bump.js` para cache-busting, prefixos por módulo (`t*`, `body*`, `mc*`).
 - **Diário em snapshot.** O diário é um livro-razão: corrigir um alimento só afecta registos futuros.
-- **`daily_targets` só de leitura.** Uma fonte de verdade para a baseline de manutenção (e o delta). Sem linha para a data = sem baseline, nunca fallback. Os ranges vêm de `app_config.target_ranges`, lidos uma vez por carregamento; chave em falta ou erro = comportamento sem ranges.
+- **`daily_targets` só de leitura.** Uma fonte de verdade para a baseline de manutenção (e o delta). Sem linha para a data = sem baseline, nunca fallback. Só se lê `calories` (os macros que o cron ainda escreve não se usam). Os objetivos vêm de `app_config.goals`, lidos uma vez por carregamento; chave em falta ou erro = sem estados.
 - **Guard de geração** em todo o loader async: descarta respostas fora de ordem.
 - **Integrações tolerantes a falha**: cada secção degrada sozinha. Toggles em Settings cortam o fetch.
 - **Charts**: `destroy()` antes de refazer; cores hex lidas de `:root` uma vez (`chartTheme`), porque o canvas não resolve `var(--…)`.

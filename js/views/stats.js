@@ -29,18 +29,19 @@ async function loadStats() {
 
   if (!db) { container.innerHTML = '<div class="loading">Sem ligação à base de dados.</div>'; return; }
 
-  const [diaryRes, targetsRes, streakRes, ranges] = await Promise.all([
+  const [diaryRes, targetsRes, streakRes, goals] = await Promise.all([
     db.from('diary')
       .select('date,food_name,calories,protein,carbs,fat,fiber')
       .gte('date', from).lte('date', to),
     db.from('daily_targets')
-      .select('date,calories,protein,carbs,fat')
+      .select('date,calories')
       .gte('date', from).lte('date', to),
     db.from('diary')
       .select('date')
       .gte('date', streakFrom).lte('date', to),
-    fetchTargetRanges(),
+    fetchGoals(),
   ]);
+  const goal = activeGoal(goals);
 
   const diaryRows  = diaryRes.data   || [];
   const targetRows = targetsRes.data || [];
@@ -96,16 +97,17 @@ async function loadStats() {
   } else {
     const n = pairedDates.length;
     const avg = { calories:0, protein:0, carbs:0, fat:0 };
-    const tgt = { calories:0, protein:0, carbs:0, fat:0 };
+    let baseSum = 0;
     pairedDates.forEach(d => {
-      const diary  = diaryMap.get(d);
-      const target = targetsMap.get(d);
-      avg.calories += diary.calories;  tgt.calories += +(target.calories || 0);
-      avg.protein  += diary.protein;   tgt.protein  += +(target.protein  || 0);
-      avg.carbs    += diary.carbs;     tgt.carbs    += +(target.carbs    || 0);
-      avg.fat      += diary.fat;       tgt.fat      += +(target.fat      || 0);
+      const diary = diaryMap.get(d);
+      Object.keys(avg).forEach(k => { avg[k] += diary[k]; });
+      baseSum += +(targetsMap.get(d).calories || 0);
     });
-    Object.keys(avg).forEach(k => { avg[k] = Math.round(avg[k] / n); tgt[k] = Math.round(tgt[k] / n); });
+    Object.keys(avg).forEach(k => { avg[k] = Math.round(avg[k] / n); });
+    // Alvo = ideal do objetivo ativo (kcal pelo baseline médio); a cor é o estado da média na banda.
+    const rgAvg = goalRanges(goal, baseSum / n) || {};
+    const tgt = {};
+    Object.keys(avg).forEach(k => { tgt[k] = rgAvg[k] && rgAvg[k].ideal != null ? rgAvg[k].ideal : 0; });
 
     const avgRows = [
       { label: 'Calorias', unit: 'kcal', key: 'calories', nutrient: 'calories' },
@@ -116,14 +118,14 @@ async function loadStats() {
       const actual = avg[key];
       const target = tgt[key];
       const pct    = target > 0 ? actual / target * 100 : 0;
-      const color  = adherenceColor(nutrient, actual, target, ranges);
+      const color  = rangeColor(actual, rgAvg[nutrient]) || 'var(--text2)';
       const pctStr = target > 0 ? Math.round(pct) + '%' : '—';
       return `
         <div class="stats-row">
           <div class="stats-label">${label}</div>
           <div class="stats-values">
             <span style="color:${color};font-weight:600">${actual}</span>
-            <span class="stats-of">/${target} ${unit}</span>
+            <span class="stats-of">/${target || HIST_DASH} ${unit}</span>
             <span class="stats-pct" style="color:${color}">${pctStr}</span>
           </div>
           <div class="stats-bar-track">
@@ -169,7 +171,8 @@ async function loadStats() {
     let pct   = null;
     if (diary && target && target.calories > 0) {
       pct   = diary.calories / target.calories * 100;
-      color = adherenceColor('calories', diary.calories, target.calories, ranges);
+      const kr = goalRanges(goal, target.calories);
+      color = (kr && rangeColor(diary.calories, kr.calories)) || 'var(--text3)';
     }
     const titleAttr = adherenceDotText(label, pct);
     // title para desktop (hover); data-tip + tabindex para o tooltip por toque.

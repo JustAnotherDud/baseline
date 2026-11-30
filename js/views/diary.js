@@ -55,24 +55,26 @@ function rangeBadgeHtml(st, cls) {
   return `<span class="${cls}" style="color:var(--red)">${up ? '+' : SIGNED_MINUS}${st.diff} ${up ? '↑' : '↓'}</span>`;
 }
 
-// Barra de range (decorativa): trilho, banda min..max, traço do baseline (se houver) e
+// Barra de range (decorativa): trilho, banda min..max, traço no ideal (se houver) e
 // marcador do valor (só com `value` != null). kind: 'kcal' ou 'macro' (escala e tamanhos).
-function rangeBarHtml(range, kind, value, baseline, color) {
+function rangeBarHtml(range, kind, value, color) {
   const scale = rangeBarScale(range, kind);
   if (!scale) return '';
   const pos = v => rangeBarPos(v, scale).toFixed(2);
   const left = range.min != null ? +pos(range.min) : 0;
   const right = range.max != null ? +pos(range.max) : 100;
-  const base = baseline > 0 ? `<span class="rbar-base" style="left:${pos(baseline)}%"></span>` : '';
+  const base = range.ideal != null ? `<span class="rbar-base" style="left:${pos(range.ideal)}%"></span>` : '';
   const dot = value != null ? `<span class="rbar-dot" style="left:${pos(value)}%;background:${color}"></span>` : '';
   return `<div class="rbar rbar-${kind}" aria-hidden="true"><span class="rbar-band" style="left:${left}%;width:${right - left}%"></span>${base}${dot}</div>`;
 }
 
-// ranges: app_config.target_ranges (ou null). Por nutriente, range com limites manda; senão, o
-// comportamento antigo (floors de daily_targets, hidratos residuais, zonas %).
-function renderToday(entries, t, ranges) {
+// baseline: daily_targets.calories do dia (ou null). goal: objetivo ativo de app_config.goals (ou
+// null). avg7: média kcal − baseline dos 7 dias antes (avgDelta7), ou null.
+// Estados iguais para todos: abaixo do mín "−X ↓", acima do máx "+X ↑" (vermelho), dentro ✓ verde.
+// O ideal é só o traço na barra. Sem baseline: kcal só com o total (os macros são absolutos).
+function renderToday(entries, baseline, goal, avg7) {
   diaryEntries = entries;
-  const rg = ranges || {};
+  const rg = goalRanges(goal, baseline) || {};
   const tot = {kcal:0, fat:0, carb:0, prot:0, fiber:0};
   entries.forEach(e => {
     tot.kcal  += +e.calories;
@@ -83,78 +85,48 @@ function renderToday(entries, t, ranges) {
   });
 
   const r = n => Math.round(n);
-  const hasTargets = t.calories > 0;
   const hasData = entries.length > 0;
-  const rawPct = (v, m) => m > 0 ? v / m * 100 : 0;
+  const signed = n => (n > 0 ? '+' : n < 0 ? SIGNED_MINUS : '') + Math.abs(n);
 
   // ── CALORIES ──
   const kcalNum = r(tot.kcal);
-  const kcalPct = rawPct(tot.kcal, t.calories);
-  const kcalTxt = rangeText(rg.calories);   // '' sem range
-  const kcalSt  = hasData ? rangeState(tot.kcal, rg.calories) : null;
-  const kcalColor = kcalSt ? rangeColor(tot.kcal, rg.calories)
-    : (hasTargets && hasData) ? getNutrientColor('calories', kcalPct) : 'var(--accent)';
+  const kr = rg.calories;   // null sem baseline ou sem objetivo
+  const kcalSt = hasData && kr ? rangeState(tot.kcal, kr) : null;
+  const kcalColor = kcalSt ? rangeColor(tot.kcal, kr) : 'var(--accent)';
   let kcalRight = '';
-  if (kcalTxt) {
-    // Linha 1: estado + range; linha 2: delta face à baseline de manutenção (sem baseline, omite).
+  if (kr) {
+    // Linha 1: estado + banda do dia; linha 2: ideal e manutenção (baseline).
+    const txt = rangeText(kr);
     const line1 = !kcalSt
-      ? `<span style="color:var(--text3)">${kcalTxt}</span>`
+      ? `<span style="color:var(--text3)">${txt}</span>`
       : kcalSt.status === 'in'
-        ? `<span style="color:var(--accent)">✓ ${kcalTxt}</span>`
-        : `<span style="color:var(--red)">${kcalSt.status === 'above' ? '+' + kcalSt.diff + ' ↑' : SIGNED_MINUS + kcalSt.diff + ' ↓'} ${kcalTxt}</span>`;
-    const base = r(t.calories), delta = kcalNum - base;
-    const line2 = hasTargets
-      ? `<span style="color:var(--text3)">Δ ${delta > 0 ? '+' : delta < 0 ? SIGNED_MINUS : ''}${Math.abs(delta)} vs ${base}</span>`
-      : '';
-    kcalRight = `<span style="margin-left:auto;display:inline-flex;flex-direction:column;align-items:flex-end;font-size:12px;font-family:var(--mono)">${line1}${line2}</span>`;
-  } else if (hasTargets) {
-    const diff = t.calories - kcalNum;
-    const pct  = Math.round(kcalPct);
-    const restHTML = diff >= 0
-      ? `<span style="color:var(--text2)">${diff}↓ rest.</span>`
-      : `<span style="color:var(--accent)">+${Math.abs(diff)} excesso</span>`;
-    kcalRight = `<span style="margin-left:auto;display:inline-flex;align-items:baseline;gap:6px;font-size:12px;font-family:var(--mono)">${restHTML}<span style="color:var(--text3)">${pct}%</span></span>`;
+        ? `<span style="color:var(--accent)">✓ ${txt}</span>`
+        : `<span style="color:var(--red)">${kcalSt.status === 'above' ? '+' + kcalSt.diff + ' ↑' : SIGNED_MINUS + kcalSt.diff + ' ↓'} ${txt}</span>`;
+    const parts = [kr.ideal != null ? `ideal ${kr.ideal}` : '', `manutenção ${r(baseline)}`].filter(Boolean)
+      .map(s => `<span style="white-space:nowrap">${s}</span>`);
+    const line2 = `<span class="kcal-sub">${parts.join(' · ')}</span>`;
+    kcalRight = `<span class="kcal-right">${line1}${line2}</span>`;
   }
+  const avgLine = avg7 != null
+    ? `<div class="kcal-avg7">7 dias: ${signed(avg7)}/dia vs manutenção</div>`
+    : '';
 
-  // ── MACROS (grid) ──
-  // Com range (app_config.target_ranges): dentro ✓ verde, fora vermelho com a distância.
-  // Sem range, fallback: P, F e fibra são floors de daily_targets (passar é ok, abaixo é o sinal);
-  // hidratos são residuais (o que sobra, nunca sinalizado). Ver PRODUCT.md.
+  // ── MACROS (grid) ── gramas absolutos do objetivo; sem objetivo, só o valor.
   const macros = [
-    { key: 'fat',     label: 'FAT',   actual: tot.fat,   floor: t.fat,     color: 'var(--orange)', role: 'floor'    },
-    { key: 'carbs',   label: 'CARBS', actual: tot.carb,  target: t.carbs,  color: 'var(--yellow)', role: 'residual' },
-    { key: 'protein', label: 'PROT',  actual: tot.prot,  floor: t.protein, color: 'var(--blue)',   role: 'floor'    },
-    { key: 'fiber',   label: 'FIB',   actual: tot.fiber, floor: t.fiber,   color: 'var(--accent)', role: 'floor'    },
+    { key: 'fat',     label: 'FAT',   actual: tot.fat,   color: 'var(--orange)' },
+    { key: 'carbs',   label: 'CARBS', actual: tot.carb,  color: 'var(--yellow)' },
+    { key: 'protein', label: 'PROT',  actual: tot.prot,  color: 'var(--blue)'   },
+    { key: 'fiber',   label: 'FIB',   actual: tot.fiber, color: 'var(--accent)' },
   ];
   const cellsHTML = macros.map(m => {
-    const val = r(m.actual);
-    const rngTxt = rangeText(rg[m.key]);   // '' sem range
-    let topRight = '';   // linha 1, junto ao nome: estado
-    let valLine  = '';   // linha 2: valor (cor da macro) + referência
-    let rngLine  = '';   // linha 3 (só com range): o range
-
-    if (rngTxt) {
-      valLine = `<span class="macro-cell-val" style="color:${m.color}">${val}</span>`;
-      const st = hasData ? rangeState(m.actual, rg[m.key]) : null;
-      if (st) topRight = rangeBadgeHtml(st, 'macro-cell-badge');
-      rngLine = `<div class="macro-cell-tgt" style="margin-top:3px">${rngTxt}</div>`
-        + rangeBarHtml(rg[m.key], 'macro', hasData ? m.actual : null, t[m.key], rangeColor(m.actual, rg[m.key]));
-    } else if (m.role === 'residual') {
-      // Hidratos: cor própria + % informativa (neutra) — nunca sinalizado.
-      const pct = (hasTargets && m.target > 0) ? Math.round(rawPct(m.actual, m.target)) : null;
-      if (pct !== null) topRight = `<span style="font-size:11px;color:var(--text3);font-family:var(--mono)">${pct}%</span>`;
-      valLine = `<span class="macro-cell-val" style="color:${m.color}">${val}</span>`;
-    } else {
-      // Floor (P/F): abaixo → restante + %; atingido → só ✓.
-      const tgtHTML = hasTargets && m.floor > 0 ? `<span class="macro-cell-tgt" style="color:var(--text3)">≥${m.floor}</span>` : '';
-      valLine = `<span class="macro-cell-val" style="color:${m.color}">${val}</span>${tgtHTML}`;
-      const st = hasTargets ? macroFloorState(m.key, m.actual, m.floor) : null;
-      if (st && st.status === 'below') {
-        topRight = `<span style="display:inline-flex;align-items:baseline;gap:4px;font-family:var(--mono)"><span style="font-size:11px;color:var(--red)">−${st.deficit} ↓</span><span style="font-size:11px;color:var(--text3)">${st.pct}%</span></span>`;
-      } else if (st) {
-        topRight = `<span style="font-size:11px;color:var(--accent);font-family:var(--mono)">✓</span>`;
-      }
-    }
+    const range = rg[m.key];
+    const rngTxt = rangeText(range);   // '' sem objetivo
+    const st = hasData && rngTxt ? rangeState(m.actual, range) : null;
+    const topRight = st ? rangeBadgeHtml(st, 'macro-cell-badge') : '';
+    const rngLine = rngTxt
+      ? `<div class="macro-cell-tgt" style="margin-top:3px">${rngTxt}</div>`
+        + rangeBarHtml(range, 'macro', hasData ? m.actual : null, rangeColor(m.actual, range))
+      : '';
 
     return `<div class="macro-cell" data-nutrient="${m.key}">
       <div style="display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap">
@@ -162,7 +134,7 @@ function renderToday(entries, t, ranges) {
         ${topRight}
       </div>
       <div style="display:flex;align-items:baseline;gap:2px;margin-top:3px">
-        ${valLine}
+        <span class="macro-cell-val" style="color:${m.color}">${r(m.actual)}</span>
       </div>
       ${rngLine}
     </div>`;
@@ -172,10 +144,11 @@ function renderToday(entries, t, ranges) {
   summary.innerHTML = `
     <div class="diary-kcal-row" style="justify-content:flex-start;align-items:baseline;gap:8px">
       <span class="diary-kcal-num" id="tot-kcal" style="font-size:36px;color:${kcalColor}">${kcalNum}</span>
-      <span class="diary-kcal-tgt" style="cursor:pointer" onclick="go('targets')" title="Ver baseline de manutenção">${hasTargets && !kcalTxt ? '/ ' + t.calories + ' kcal' : 'kcal'}</span>
+      <span class="diary-kcal-tgt" style="cursor:pointer" onclick="go('targets')" title="Ver objetivo e manutenção">kcal</span>
       ${kcalRight}
     </div>
-    ${rangeBarHtml(rg.calories, 'kcal', hasData ? tot.kcal : null, t.calories, rangeColor(tot.kcal, rg.calories))}
+    ${kr ? rangeBarHtml(kr, 'kcal', hasData ? tot.kcal : null, kcalColor) : ''}
+    ${avgLine}
     <div class="macro-grid">${cellsHTML}</div>`;
 
   // Tap handlers → open nutrient ranking

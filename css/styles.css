@@ -114,6 +114,10 @@ body {
 .diary-kcal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .diary-kcal-num { font-family: var(--mono); font-size: 48px; font-weight: 600; color: var(--accent); line-height: 1; cursor: pointer; }
 .diary-kcal-tgt { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+/* À direita: estado + banda; por baixo ideal · manutenção (parte em 2 linhas no " · " se não couber). */
+.kcal-right { margin-left: auto; min-width: 0; display: inline-flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 12px; font-family: var(--mono); }
+.kcal-sub { color: var(--text3); font-size: 11px; }
+.kcal-avg7 { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 8px; }
 
 /* ── DIARY MACRO GRID ── */
 /* 4 colunas (F · C · P · Fib): a 390px cada célula tem ~87px; "115" a 22px e "250–400" a 11px cabem com este padding. */
@@ -127,7 +131,7 @@ body {
 /* Altura fixa da linha de cima: o glifo ✓ vem de outra fonte e alargava a linha (barras desalinhadas entre células). */
 .macro-cell-label, .macro-cell-badge { line-height: 14px; }
 
-/* Barras de range (decorativas): trilho, banda do range, traço do baseline, marcador do valor. Sem transições. */
+/* Barras de range (decorativas): trilho, banda min..max, traço no ideal, marcador do valor. Sem transições. */
 .rbar { position: relative; height: var(--rbar-h); background: var(--surface3); border-radius: 999px; }
 .rbar-kcal  { --rbar-h: 6px; --rbar-mark: 12px; margin-top: 14px; }
 .rbar-macro { --rbar-h: 4px; --rbar-mark: 8px;  margin-top: 7px; }
@@ -491,8 +495,6 @@ input[type="number"] { font-family: var(--mono); }
 .settings-row-label { font-size: 15px; color: var(--text); }
 .settings-row-value { font-family: var(--mono); font-size: 14px; color: var(--text3); }
 .settings-chevron { color: var(--text3); font-size: 18px; margin-left: 8px; }
-.countdown-badge { font-family: var(--mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; padding: 6px 10px; background: var(--accent-a08); border-radius: 6px; display: inline-block; }
-.countdown-badge-empty { color: var(--text3); background: transparent; }
 .blocks-warning { font-family: var(--mono); font-size: 11px; color: var(--red); padding: 8px 10px; margin-top: 8px; background: color-mix(in srgb, var(--red) 10%, transparent); border-radius: 6px; }
 
 /* ── EMPTY ── */
@@ -539,6 +541,8 @@ input[type="number"] { font-family: var(--mono); }
   .macro-cell-tgt { font-size: 13px; }
   .macro-cell-badge { font-size: 13px; }
   .macro-cell-label, .macro-cell-badge { line-height: 18px; }
+  .kcal-right { font-size: 14px; }
+  .kcal-sub, .kcal-avg7 { font-size: 13px; }
   .rbar-kcal  { --rbar-h: 8px; --rbar-mark: 17px; }
   .rbar-macro { --rbar-h: 6px; --rbar-mark: 11px; }
   .entry-name { font-size: 19px; }
@@ -587,13 +591,19 @@ input[type="number"] { font-family: var(--mono); }
 .mais-item-label { font-weight: 500; }
 .mais-item-arrow { color: var(--text3); font-size: 18px; }
 
-/* ── Targets display rows ───────────────────────────────────────────────── */
-.t-row { display: flex; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 8px; }
-.t-row:last-child { border-bottom: none; }
-.t-row-label { flex: 1; font-size: 14px; color: var(--text2); }
-.t-row-value { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--text); }
-.t-row-unit { font-family: var(--mono); font-size: 12px; color: var(--text3); width: 16px; }
-.t-row-why { flex-basis: 100%; font-family: var(--sans); font-size: 13px; color: var(--text2); line-height: 1.4; }
+/* ── Targets: objetivo ativo e tabela mín / ideal / máx ─────────────────── */
+.goal-select { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-family: var(--sans); font-size: 15px; font-weight: 600; }
+.goal-desc { font-size: 13px; color: var(--text2); line-height: 1.4; margin: 10px 0 0; }
+.goal-table { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.2fr)); align-items: baseline; }
+.goal-th, .goal-val { padding-left: 8px; }
+.goal-th { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; text-align: right; padding-bottom: 6px; }
+.goal-th:first-child { text-align: left; }
+.goal-label { font-size: 14px; color: var(--text2); padding-top: 12px; border-top: 1px solid var(--border); }
+.goal-val { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); text-align: right; padding-top: 12px; border-top: 1px solid var(--border); }
+.goal-none { color: var(--text3); font-weight: 400; }
+.goal-sub { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--text3); }
+.goal-why { grid-column: 1 / -1; font-size: 13px; color: var(--text2); line-height: 1.4; padding: 6px 0 12px; }
 .t-row { flex-wrap: wrap; }
 .block-chip { padding: 4px 10px; border-radius: 20px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
 

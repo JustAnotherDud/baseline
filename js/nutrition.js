@@ -1,42 +1,49 @@
-function getNutrientColor(nutrient, pct) {
-  switch(nutrient) {
-    case 'calories':
-      if (pct >= 90 && pct <= 110) return 'var(--accent)';
-      if ((pct >= 80 && pct < 90) || (pct > 110 && pct <= 120)) return 'var(--yellow)';
-      return 'var(--red)';
-    case 'protein':
-      if (pct >= 86 && pct <= 130) return 'var(--accent)';
-      if ((pct >= 63 && pct < 86) || (pct > 130 && pct <= 150)) return 'var(--yellow)';
-      return 'var(--red)';
-    case 'fat':
-      if (pct >= 85 && pct <= 160) return 'var(--accent)';
-      if ((pct >= 54 && pct < 85) || (pct > 160 && pct <= 200)) return 'var(--yellow)';
-      return 'var(--red)';
-    case 'carbs':
-      if (pct >= 85 && pct <= 135) return 'var(--accent)';
-      if ((pct >= 70 && pct < 85) || (pct > 135 && pct <= 150)) return 'var(--yellow)';
-      return 'var(--red)';
-    case 'fiber':
-      if (pct >= 90) return 'var(--accent)';
-      if (pct >= 70) return 'var(--yellow)';
-      return 'var(--red)';
-    default:
-      return 'var(--accent)';
-  }
+// ── OBJETIVOS (app_config.goals) ─────────────────────────────────────────────
+// {active, reviewed_at, goals: {chave: {label, description, calories, protein, fat, carbs, fiber}}}.
+// Cada nutriente: {min, ideal, max, why}; null = sem piso/teto. calories é delta sobre o baseline
+// do dia (daily_targets.calories); os macros são gramas absolutos. Edita-se na BD.
+
+const GOAL_NUTRIENTS = ['calories', 'protein', 'carbs', 'fat', 'fiber'];
+
+// Objetivo ativo; null sem chave válida.
+function activeGoal(goals) {
+  const g = goals && goals.goals && goals.goals[goals.active];
+  return g && typeof g === 'object' ? g : null;
 }
 
-// Estado de um macro mínimo (proteína/gordura) no diário. Sem tecto:
-// daily_targets só traz um valor de gordura, não a banda.
-// Devolve null sem floor; status 'below' ou 'met'.
-function macroFloorState(key, actual, floor) {
-  if (!(floor > 0)) return null;
-  const val = Math.round(actual);
-  const pct = Math.round(actual / floor * 100);
-  if (val < floor) return { status: 'below', pct, deficit: Math.round(floor - actual) };
-  return { status: 'met', pct };
+// Limites absolutos do dia: {nutriente: {min, ideal, max, why} | null}. kcal = baseline + delta;
+// sem baseline (null ou ≤0) calories fica null. null sem objetivo.
+function goalRanges(goal, baseline) {
+  if (!goal) return null;
+  const out = {};
+  GOAL_NUTRIENTS.forEach(k => {
+    const s = goal[k];
+    if (!s || typeof s !== 'object') { out[k] = null; return; }
+    let add = v => (v == null ? null : +v);
+    if (k === 'calories') {
+      if (!(baseline > 0)) { out[k] = null; return; }
+      const b = Math.round(baseline);
+      add = v => (v == null ? null : b + +v);
+    }
+    out[k] = { min: add(s.min), ideal: add(s.ideal), max: add(s.max), why: s.why ? String(s.why) : '' };
+  });
+  return out;
 }
 
-// Ranges à mão (app_config.target_ranges): {min, max}; null = sem piso/teto.
+// Média de delta_kcal (kcal − baseline) dos 7 dias antes de refDate com registos (linhas de
+// v_day_totals). Nunca conta hoje nem dias depois (incompletos). null com menos de 3 dias.
+function avgDelta7(rows, refDate, today) {
+  const end = refDate < today ? refDate : today;
+  const d = new Date(end + 'T12:00:00');
+  d.setDate(d.getDate() - 7);
+  const start = localDate(d);
+  const days = (rows || []).filter(r => !r.is_gap && r.n_entries > 0 && r.delta_kcal != null
+    && r.date >= start && r.date < end);
+  if (days.length < 3) return null;
+  return Math.round(days.reduce((s, r) => s + +r.delta_kcal, 0) / days.length);
+}
+
+// Estado face a {min, max}; null = sem piso/teto.
 // Devolve null sem range ou sem limites. Limites contam como dentro; diff é inteiro, positivo.
 function rangeState(actual, range) {
   if (!range) return null;
@@ -83,13 +90,6 @@ function rangeBarScale(range, kind) {
 function rangeBarPos(value, scale) {
   if (!scale || !(scale.end > scale.start)) return 0;
   return Math.min(100, Math.max(0, (value - scale.start) / (scale.end - scale.start) * 100));
-}
-
-// Cor de aderência de um nutriente: range se existir, senão as zonas % sobre o alvo.
-function adherenceColor(nutrient, actual, target, ranges) {
-  const c = ranges ? rangeColor(actual, ranges[nutrient]) : null;
-  if (c) return c;
-  return getNutrientColor(nutrient, target > 0 ? actual / target * 100 : 0);
 }
 
 // Aderência calórica (Estatísticas): texto do ponto de um dia ("05/10 · 94%").

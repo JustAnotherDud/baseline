@@ -92,6 +92,23 @@ async function onGoalChange(key) {
 
 // Blocos da forma actual de blocks_active (plans/039 fase 3): `core_kcal` e
 // `activity_kcal_by_id` (uma entrada por actividade). O resto fica de fora.
+// Tipo do ICU -> emoji e nome do chip. Outros tipos: o nome do tipo, sem emoji.
+const ACTIVITY_CHIP = {
+  Run: ['🏃', 'Corrida'],
+  Walk: ['🚶', 'Caminhada'],
+  Hike: ['🥾', 'Caminhada (trilho)'],
+  Ride: ['🚴', 'Bicicleta'],
+};
+
+// "🏃 Corrida 9,0 km · 562". Sem meta (linhas antigas) devolve null.
+function activityChipText(meta, kcal) {
+  if (!meta || typeof meta !== 'object' || !meta.type) return null;
+  const [emoji, name] = ACTIVITY_CHIP[meta.type] || ['', meta.type];
+  const km = +meta.km;
+  const dist = km > 0 ? ` ${km.toFixed(1).replace('.', ',')} km` : '';
+  return `${emoji ? emoji + ' ' : ''}${name}${dist} · ${Math.round(kcal)}`;
+}
+
 function deriveBlocks(blocksActive) {
   const chips = [];
   let sum = 0;
@@ -103,13 +120,15 @@ function deriveBlocks(blocksActive) {
   }
 
   const byId = blocksActive.activity_kcal_by_id;
+  const meta = blocksActive.activity_meta;
   if (byId && typeof byId === 'object') {
     const entries = Object.entries(byId);
     entries.forEach(([activityId, kcal]) => {
       const n = +kcal;
       if (!(n > 0)) return;
       sum += n;
-      chips.push({ label: entries.length > 1 ? `Atividade ${activityId}` : 'Atividade', value: n });
+      const text = activityChipText(meta && meta[activityId], n);
+      chips.push({ label: entries.length > 1 ? `Atividade ${activityId}` : 'Atividade', value: n, text });
     });
   }
 
@@ -223,10 +242,10 @@ async function refreshTargets() {
   const { chips, sum } = currentShape ? deriveBlocks(blocks) : { chips: [] };
   if (chips.length) {
     chipsEl.innerHTML = '';
-    chips.forEach(({ label, value }) => {
+    chips.forEach(({ label, value, text }) => {
       const chip = document.createElement('span');
       chip.className = 'block-chip';
-      chip.textContent = `${label} ${Math.round(value)}kcal`;
+      chip.textContent = text || `${label} ${Math.round(value)}kcal`;
       chipsEl.appendChild(chip);
     });
     show(blocksEl);

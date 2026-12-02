@@ -36,6 +36,28 @@ test('uma só actividade não leva o id no rótulo', () => {
   assert.deepEqual(arr(chips.map(c => c.label)), ['Atividade']);
 });
 
+test('chip com activity_meta: emoji, nome, km e kcal', () => {
+  const { chips } = deriveBlocks({
+    activity_kcal_by_id: { i1: 562, i2: 333, i3: 120, i4: 200, i5: 90 },
+    activity_meta: {
+      i1: { type: 'Run', km: 9.03 }, i2: { type: 'Walk', km: 9.57 },
+      i3: { type: 'Hike', km: 4 }, i4: { type: 'Ride', km: 20 }, i5: { type: 'Soccer', km: 0 },
+    },
+  });
+  assert.deepEqual(arr(chips.map(c => c.text)), [
+    '🏃 Corrida 9,0 km · 562', '🚶 Caminhada 9,6 km · 333', '🥾 Caminhada (trilho) 4,0 km · 120',
+    '🚴 Bicicleta 20,0 km · 200', 'Soccer · 90',
+  ]);
+});
+
+test('chip sem activity_meta (ou sem a entrada) cai no formato antigo', () => {
+  const a = deriveBlocks({ activity_kcal_by_id: { i1: 300, i2: 200 } });
+  assert.deepEqual(arr(a.chips.map(c => c.text)), [null, null]);
+  assert.deepEqual(arr(a.chips.map(c => c.label)), ['Atividade i1', 'Atividade i2']);
+  const b = deriveBlocks({ activity_kcal_by_id: { i1: 300 }, activity_meta: { outro: { type: 'Run', km: 1 } } });
+  assert.equal(b.chips[0].text, null);
+});
+
 test('blocos a zero não aparecem', () => {
   const { chips } = deriveBlocks({ core_kcal: 0, activity_kcal_by_id: { i1: 0 } });
   assert.deepEqual(arr(chips), []);

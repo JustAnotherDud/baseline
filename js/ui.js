@@ -447,6 +447,7 @@ function openMealBreakdown(mealId, allEntries) {
   const totalProt  = mes.reduce((s, e) => s + +(e.protein  || 0), 0);
   const totalCarbs = mes.reduce((s, e) => s + +(e.carbs    || 0), 0);
   const totalFat   = mes.reduce((s, e) => s + +(e.fat      || 0), 0);
+  const totalFiber = mes.reduce((s, e) => s + +(e.fiber    || 0), 0);
 
   // ── Create overlay once ──────────────────────────────────────────────────
   const overlay = ensureSheet('meal-bd-overlay', {
@@ -531,6 +532,10 @@ function openMealBreakdown(mealId, allEntries) {
       <span>C ${numPt(Math.round(totalCarbs * 10) / 10)} g ${pct(h_kcal)}%</span>
     </div>
     <div class="meal-donut-legend-item">
+      <span class="meal-donut-dot" style="background:var(--accent)"></span>
+      <span>Fib ${numPt(Math.round(totalFiber * 10) / 10)} g</span>
+    </div>
+    <div class="meal-donut-legend-item">
       <span class="meal-donut-dot" style="background:var(--blue)"></span>
       <span>P ${numPt(Math.round(totalProt * 10) / 10)} g ${pct(p_kcal)}%</span>
     </div>
@@ -604,6 +609,7 @@ function updateEditPreview() {
   document.getElementById('ep-kcal').textContent  = c(editingEntry.calories);
   document.getElementById('ep-fat').textContent   = c(editingEntry.fat);
   document.getElementById('ep-carb').textContent  = c(editingEntry.carbs);
+  document.getElementById('ep-fiber').textContent = c(editingEntry.fiber);
   document.getElementById('ep-prot').textContent  = c(editingEntry.protein);
   const serving = editingEntry._serving_size_g;
   if (serving) {

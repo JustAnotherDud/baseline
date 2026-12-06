@@ -105,7 +105,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 
 ## 5. Dados
 
-- Ordem de macros: **F · C · P** em toda a exibição compacta (o grid do Diário acrescenta **Fib** no fim).
+- Ordem de macros: **F · C · Fib · P** em todo o lado (etiqueta "Fib"; sem decimais; fibra 0 mostra-se "Fib 0").
 - `P` `C` `F` em contextos compactos; `Proteína` `Hidratos` `Gordura` em formulários.
 - kcal inteiro. Macros inteiros em displays, 1 decimal em snapshots. Peso e BF% com 1 decimal.
 - Volume de ginásio em toneladas (`t`). Tempo em `h:mm`.

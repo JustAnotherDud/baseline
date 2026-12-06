@@ -228,7 +228,7 @@ function historyRowModel(r) {
 
   const n = v => (v == null ? HIST_DASH : String(Math.round(+v)));
   m.kcal = n(r.kcal);
-  m.macros = `P ${n(r.protein)} \u00B7 C ${n(r.carbs)} \u00B7 F ${n(r.fat)} \u00B7 Fib ${n(r.fiber)}`;
+  m.macros = `F ${n(r.fat)} \u00B7 C ${n(r.carbs)} \u00B7 Fib ${n(r.fiber)} \u00B7 P ${n(r.protein)}`;
 
   if (!r.delta_tracked) m.delta = '';
   else if (r.delta_kcal != null) {

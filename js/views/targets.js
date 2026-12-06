@@ -21,10 +21,10 @@ function updateTargetsDateLabel() {
 
 const GOAL_ROWS = [
   { key: 'calories', label: 'Calorias', unit: 'kcal' },
-  { key: 'protein',  label: 'PROT',     unit: 'g' },
-  { key: 'carbs',    label: 'CARBS',    unit: 'g' },
   { key: 'fat',      label: 'FAT',      unit: 'g' },
+  { key: 'carbs',    label: 'CARBS',    unit: 'g' },
   { key: 'fiber',    label: 'Fibra',    unit: 'g' },
+  { key: 'protein',  label: 'PROT',     unit: 'g' },
 ];
 
 // Seletor (um <option> por objetivo) e description do ativo. Texto da BD: só textContent/Option.

@@ -119,14 +119,12 @@ function renderFoods(foods) {
   const sort = currentSortState.sort;
   const HL = 'color:var(--accent);font-weight:600';
   const hlMacro = RATIO_META[sort] ? RATIO_META[sort].macro : null;
-  const macroStr = (letter, val) =>
-    hlMacro === letter ? `<span style="${HL}">${letter}${val}</span>` : `${letter}${val}`;
+  const macroPair = (letter, val) => [letter, val || 0, hlMacro === letter ? HL : ''];
 
   el.innerHTML = '';
   foods.forEach(f => {
-    const pStr = macroStr('P', f.protein_per_100g);
-    const cStr = macroStr('C', f.carbs_per_100g);
-    const gStr = macroStr('F', f.fat_per_100g);
+    const macros = macroPairs([macroPair('F', f.fat_per_100g), macroPair('C', f.carbs_per_100g),
+      macroPair('Fib', f.fiber_per_100g), macroPair('P', f.protein_per_100g)]);
 
     // Coluna direita: rácio no sort por rácio, senão kcal/100g (só números).
     let rightCol;
@@ -158,7 +156,7 @@ function renderFoods(foods) {
     const detail = document.createElement('div');
     detail.className = 'fi-detail';
     const servingStr = f.serving_size_g ? ` · porção ${numPt(f.serving_size_g)} g` : '';
-    detail.innerHTML = `${pStr} ${cStr} ${gStr}${servingStr}`;
+    detail.innerHTML = `${macros}${servingStr}`;
     if (f.brand) {
       detail.insertBefore(document.createTextNode(f.brand + ' · '), detail.firstChild);
     }

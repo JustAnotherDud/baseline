@@ -96,7 +96,7 @@ async function loadStats() {
       <div class="stats-empty">Sem dados suficientes para calcular médias.</div>`;
   } else {
     const n = pairedDates.length;
-    const avg = { calories:0, protein:0, carbs:0, fat:0 };
+    const avg = { calories:0, protein:0, carbs:0, fat:0, fiber:0 };
     let baseSum = 0;
     pairedDates.forEach(d => {
       const diary = diaryMap.get(d);
@@ -113,6 +113,7 @@ async function loadStats() {
       { label: 'Calorias', unit: 'kcal', key: 'calories', nutrient: 'calories' },
       { label: 'FAT',   unit: 'g',    key: 'fat',      nutrient: 'fat'      },
       { label: 'CARBS', unit: 'g',    key: 'carbs',    nutrient: 'carbs'    },
+      { label: 'FIB',   unit: 'g',    key: 'fiber',    nutrient: 'fiber'    },
       { label: 'PROT',  unit: 'g',    key: 'protein',  nutrient: 'protein'  },
     ].map(({ label, unit, key, nutrient }) => {
       const actual = avg[key];

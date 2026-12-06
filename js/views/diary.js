@@ -9,9 +9,10 @@ const NUTRIENT_MAP = {
   fiber:    { key: 'fiber',    label: 'Fibra',     unit: 'g',    color: 'var(--accent)' },
 };
 
-// "F 88 · C 40 · P 76": cada par letra+valor é indivisível (.mp, nowrap); a linha só quebra nos " · ".
+// "F 88 · C 40 · Fib 6 · P 76": cada par letra+valor é indivisível (.mp, nowrap); a linha só quebra nos " · ".
+// 3.º elemento opcional: style inline do par (destaque).
 function macroPairs(pairs) {
-  return pairs.map(([l, v]) => `<span class="mp">${l} ${v}</span>`).join(' · ');
+  return pairs.map(([l, v, st]) => `<span class="mp"${st ? ` style="${st}"` : ''}>${l} ${v}</span>`).join(' · ');
 }
 
 // Cabeçalho de uma refeição. À esquerda: nome (quebra em vez de reticências) e, por baixo, hora e macros
@@ -21,7 +22,7 @@ function macroPairs(pairs) {
 // Refeição sem entradas: sem coluna kcal nem seta.
 function mealHeaderHtml(meal, mes) {
   const r = n => Math.round(n);
-  const sum = k => mes.reduce((s, e) => s + +e[k], 0);
+  const sum = k => mes.reduce((s, e) => s + (+e[k] || 0), 0);
   const hm = fmtHM(meal.sort_at);
   const tap = t => `<button type="button" class="meal-tap" data-meal-edit aria-label="Editar nome e hora">${t}</button>`;
   const has = mes.length > 0;
@@ -32,7 +33,7 @@ function mealHeaderHtml(meal, mes) {
     ? '<button type="button" class="meal-chev" aria-label="Expandir ou encolher refeição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>'
     : '';
   const macros = has
-    ? `<div class="meal-macros">${hm ? tap(hm) + ' · ' : ''}${macroPairs([['F', r(sum('fat'))], ['C', r(sum('carbs'))], ['P', r(sum('protein'))]])}</div>`
+    ? `<div class="meal-macros">${hm ? tap(hm) + ' · ' : ''}${macroPairs([['F', r(sum('fat'))], ['C', r(sum('carbs'))], ['Fib', r(sum('fiber'))], ['P', r(sum('protein'))]])}</div>`
     : (hm ? `<div class="meal-macros">${tap(hm)}</div>` : '');
   return `
       <div class="meal-header">
@@ -115,8 +116,8 @@ function renderToday(entries, baseline, goal, avg7) {
   const macros = [
     { key: 'fat',     label: 'FAT',   actual: tot.fat,   color: 'var(--orange)' },
     { key: 'carbs',   label: 'CARBS', actual: tot.carb,  color: 'var(--yellow)' },
-    { key: 'protein', label: 'PROT',  actual: tot.prot,  color: 'var(--blue)'   },
     { key: 'fiber',   label: 'FIB',   actual: tot.fiber, color: 'var(--accent)' },
+    { key: 'protein', label: 'PROT',  actual: tot.prot,  color: 'var(--blue)'   },
   ];
   const cellsHTML = macros.map(m => {
     const range = rg[m.key];
@@ -222,7 +223,7 @@ function renderToday(entries, baseline, goal, avg7) {
         entryEl.innerHTML = `
           <div class="entry-info">
             <div class="entry-name"></div>
-            <div class="entry-detail">${entry.grams ? numPt(entry.grams) + ' g · ' : ''}${macroPairs([['F', r(entry.fat) + ' g'], ['C', r(entry.carbs) + ' g'], ['P', r(entry.protein) + ' g']])}</div>
+            <div class="entry-detail">${entry.grams ? numPt(entry.grams) + ' g · ' : ''}${macroPairs([['F', r(entry.fat)], ['C', r(entry.carbs)], ['Fib', r(+entry.fiber || 0)], ['P', r(entry.protein)]])}</div>
             ${entry.has_tara ? '<div class="entry-tara-flag">⚖ tem tara</div>' : ''}
           </div>
           <div class="entry-right">

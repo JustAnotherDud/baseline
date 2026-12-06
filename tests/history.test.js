@@ -19,7 +19,7 @@ const row = (o = {}) => ({
 test('dia com entradas: kcal, macros e fibra arredondados', () => {
   const m = c.historyRowModel(row());
   assert.equal(m.kcal, '3658');
-  assert.equal(m.macros, 'P 190 \u00B7 C 411 \u00B7 F 120 \u00B7 Fib 33');
+  assert.equal(m.macros, 'F 120 \u00B7 C 411 \u00B7 Fib 33 \u00B7 P 190');
   assert.equal(m.title, 'sex 02/10');
   assert.equal(m.empty, false); assert.equal(m.gap, false);
 });
@@ -72,7 +72,7 @@ test('intervalo colapsado: "12/07 a 18/07 · sem registo"', () => {
 });
 
 test('fibra ou macro null aparece como "—" no meio da linha', () => {
-  assert.match(c.historyRowModel(row({ fiber: null })).macros, /Fib \u2014$/);
+  assert.match(c.historyRowModel(row({ fiber: null })).macros, /Fib \u2014 \u00b7 P 190$/);
 });
 
 // ── paginação (views/history.js) ────────────────────────────────────────────

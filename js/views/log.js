@@ -82,7 +82,7 @@ function buildFoodItem(food) {
   const item = document.createElement('div');
   item.className = 'sr-item';
   item.innerHTML = `
-      <div><div class="sr-name">${highlightFoodKeywords(food.name)}${labelFlagHtml(food)}</div><div class="sr-detail">${food.brand?escHtml(food.brand)+' · ':''}${food.calories_per_100g} kcal · P${food.protein_per_100g} C${food.carbs_per_100g} F${food.fat_per_100g}</div></div>
+      <div><div class="sr-name">${highlightFoodKeywords(food.name)}${labelFlagHtml(food)}</div><div class="sr-detail">${food.brand?escHtml(food.brand)+' · ':''}${food.calories_per_100g} kcal · ${macroPairs([['F', food.fat_per_100g || 0], ['C', food.carbs_per_100g || 0], ['Fib', food.fiber_per_100g || 0], ['P', food.protein_per_100g || 0]])}</div></div>
       <div class="sr-kcal">${food.calories_per_100g}<br><span style="font-size:9px;color:var(--text3)">kcal/100g</span></div>`;
   item.onclick = () => pickFood(food.id);
   return item;
@@ -143,7 +143,7 @@ async function pickFood(id) {
   const serving = data.serving_size_g;
   document.getElementById('log-food-card').innerHTML=`
     <div class="food-card-name">${escHtml(data.name)}</div>
-    <div class="food-card-sub">${data.brand?escHtml(data.brand)+' · ':''}${data.calories_per_100g} kcal/100g · P${data.protein_per_100g} g C${data.carbs_per_100g} g F${data.fat_per_100g} g</div>`;
+    <div class="food-card-sub">${data.brand?escHtml(data.brand)+' · ':''}${data.calories_per_100g} kcal/100g · ${macroPairs([['F', data.fat_per_100g || 0], ['C', data.carbs_per_100g || 0], ['Fib', data.fiber_per_100g || 0], ['P', data.protein_per_100g || 0]])}</div>`;
 
   // "+ porção" agora é estático (lado a lado com "tem tara") — só texto/visibilidade/handler.
   const doseBtn = document.getElementById('dose-btn');
@@ -175,6 +175,7 @@ function updatePreview() {
   document.getElementById('prev-kcal').textContent  = c(selectedFood.calories_per_100g);
   document.getElementById('prev-fat').textContent   = c(selectedFood.fat_per_100g);
   document.getElementById('prev-carb').textContent  = c(selectedFood.carbs_per_100g);
+  document.getElementById('prev-fiber').textContent = c(selectedFood.fiber_per_100g);
   document.getElementById('prev-prot').textContent  = c(selectedFood.protein_per_100g);
   if (selectedFood.serving_size_g) {
     const doses = g > 0 ? numPt(g / selectedFood.serving_size_g, 1) : '';

@@ -94,7 +94,7 @@ const loadDiary = () => loadScript(['js/nutrition.js', 'js/ui.js', 'js/views/dia
 test('mealHeaderHtml: nome e hora tocáveis, kcal à direita, seta e "+"; sem linha ✎', () => {
   const s = loadDiary();
   const meal = { id: 1, name: '<b>Pós-treino</b>', no: 2, sort_at: s.hmToTimestamp('2026-10-08', '07:30') };
-  const mes = [{ calories: 190, protein: 6.5, carbs: 30, fat: 3.5 }, { calories: 90, protein: 4, carbs: 10, fat: 1 }];
+  const mes = [{ calories: 190, protein: 6.5, carbs: 30, fat: 3.5, fiber: 4.2 }, { calories: 90, protein: 4, carbs: 10, fat: 1, fiber: 3.1 }];
   const h = s.mealHeaderHtml(meal, mes);
   assert.ok(!/meal-edit-row|meal-edit-btn|✎|\+ LOG|role="button"/.test(h));
   assert.ok(!h.includes('<b>Pós') && h.includes('&lt;b&gt;'));                                  // escHtml
@@ -103,7 +103,7 @@ test('mealHeaderHtml: nome e hora tocáveis, kcal à direita, seta e "+"; sem li
   assert.equal(taps.length, 2);
   assert.ok(taps[0].includes('&lt;b&gt;') && taps[1].includes('07:30'));
   assert.match(h, /<div class="meal-name"><button[^>]*meal-tap/);
-  assert.match(h, /<div class="meal-macros"><button[^>]*>07:30<\/button> · <span class="mp">F 5<\/span> · <span class="mp">C 40<\/span> · <span class="mp">P 11<\/span><\/div>/);  // pares indivisíveis
+  assert.match(h, /<div class="meal-macros"><button[^>]*>07:30<\/button> · <span class="mp">F 5<\/span> · <span class="mp">C 40<\/span> · <span class="mp">Fib 7<\/span> · <span class="mp">P 11<\/span><\/div>/);  // pares indivisíveis
   // ordem: esquerda, coluna kcal, seta, "+"
   const at = x => h.indexOf(x);
   assert.ok(at('meal-header-left') < at('class="meal-figs"') && at('class="meal-figs"') < at('class="meal-chev"') && at('class="meal-chev"') < at('class="meal-add"'));

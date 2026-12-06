@@ -150,7 +150,10 @@ function renderFoods(foods) {
     // Nome por highlightFoodKeywords (escapa); marca por text node.
     const nameEl = document.createElement('div');
     nameEl.className = 'fi-name';
-    nameEl.innerHTML = highlightFoodKeywords(f.name);
+    nameEl.innerHTML = f.label_check
+      ? `<span class="fi-name-t">${highlightFoodKeywords(f.name)}</span>${labelFlagHtml(f)}`
+      : highlightFoodKeywords(f.name);
+    if (f.label_check) nameEl.classList.add('has-flag');
 
     const detail = document.createElement('div');
     detail.className = 'fi-detail';

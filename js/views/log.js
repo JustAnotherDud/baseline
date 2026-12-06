@@ -82,7 +82,7 @@ function buildFoodItem(food) {
   const item = document.createElement('div');
   item.className = 'sr-item';
   item.innerHTML = `
-      <div><div class="sr-name">${highlightFoodKeywords(food.name)}</div><div class="sr-detail">${food.brand?escHtml(food.brand)+' · ':''}${food.calories_per_100g} kcal · P${food.protein_per_100g} C${food.carbs_per_100g} F${food.fat_per_100g}</div></div>
+      <div><div class="sr-name">${highlightFoodKeywords(food.name)}${labelFlagHtml(food)}</div><div class="sr-detail">${food.brand?escHtml(food.brand)+' · ':''}${food.calories_per_100g} kcal · P${food.protein_per_100g} C${food.carbs_per_100g} F${food.fat_per_100g}</div></div>
       <div class="sr-kcal">${food.calories_per_100g}<br><span style="font-size:9px;color:var(--text3)">kcal/100g</span></div>`;
   item.onclick = () => pickFood(food.id);
   return item;

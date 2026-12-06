@@ -228,7 +228,7 @@ function renderToday(entries, baseline, goal, avg7) {
           <div class="entry-right">
             <div class="entry-kcal">${r(entry.calories)}</div>
           </div>`;
-        entryEl.querySelector('.entry-name').innerHTML = highlightFoodKeywords(entry.food_name);
+        entryEl.querySelector('.entry-name').innerHTML = highlightFoodKeywords(entry.food_name) + labelFlagHtml(entry.foods);
         entryEl.addEventListener('click', () => openEditEntry(entry.id));
         inner.appendChild(entryEl);
       });

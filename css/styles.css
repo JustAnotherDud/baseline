@@ -309,6 +309,11 @@ input[type="number"] { font-family: var(--mono); }
 }
 .sr-item:active { background: var(--surface2); }
 .sr-name { font-size: 14px; font-weight: 500; }
+/* ⚠ label_check: discreto, alvo de toque maior que o glifo */
+.label-flag { background: none; border: 0; font: inherit; font-size: .85em; line-height: 1; color: var(--yellow); opacity: .8; cursor: pointer; padding: 6px 8px; margin: -6px -2px -6px 0; vertical-align: baseline; }
+.label-flag:hover, .label-flag:focus-visible { opacity: 1; }
+.fi-name.has-flag { display: flex; align-items: baseline; }
+.fi-name-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sr-detail { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: var(--mono); }
 .sr-kcal { font-family: var(--mono); font-size: 12px; color: var(--text2); white-space: nowrap; }
 

@@ -9,8 +9,25 @@ function escHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// ⚠ de alimento com label_check (valores por confirmar no rótulo). Hover mostra a nota (title);
+// toque mostra-a em toast (listener abaixo, em captura: não abre a entrada nem escolhe o alimento).
+function labelFlagHtml(food) {
+  if (!food || !food.label_check) return '';
+  const note = escHtml(food.label_check_note || 'Valores por confirmar no rótulo');
+  return `<button type="button" class="label-flag" data-note="${note}" title="${note}" aria-label="Confirmar rótulo: ${note}">⚠</button>`;
+}
+if (typeof document.addEventListener === 'function') {
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.label-flag');
+    if (!b) return;
+    e.stopPropagation();
+    e.preventDefault();
+    toast(b.dataset.note, 6000);
+  }, true);
+}
+
 let toastT, toastHideT;
-function toast(msg) {
+function toast(msg, ms = 2400) {
   const el = document.getElementById('toast');
   clearTimeout(toastT);
   clearTimeout(toastHideT);
@@ -21,7 +38,7 @@ function toast(msg) {
     el.classList.add('hiding');
     el.classList.remove('show');
     toastHideT = setTimeout(() => el.classList.remove('hiding'), 280);
-  }, 2400);
+  }, ms);
 }
 
 // Sheet criado uma vez por id e reutilizado. Fecha no overlay e no ×.

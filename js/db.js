@@ -36,7 +36,7 @@ async function loadToday() {
   if (!db) return;
   const gen = ++loadTodayGen;
   const [{ data, error }, meals, goals, baseline, deltaRows] = await Promise.all([
-    db.from('diary').select('*').eq('date', currentDate).order('logged_at'),
+    db.from('diary').select('*, foods(label_check, label_check_note)').eq('date', currentDate).order('logged_at'),
     fetchMeals(currentDate),
     fetchGoals(),
     getBaselineForDate(currentDate),

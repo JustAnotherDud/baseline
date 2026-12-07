@@ -135,6 +135,12 @@ function deriveBlocks(blocksActive) {
   return { chips, sum: Math.round(sum) };
 }
 
+// Forma actual de energy_diag (baseline plana, 16/11): tem sempre a chave avg_run_kcal_per_day (null quando
+// o gasto não foi medido). O energy_delta_kcal saiu a 07/12 e não serve para distinguir.
+function isCurrentShape(diag) {
+  return !!diag && typeof diag === 'object' && Object.hasOwn(diag, 'avg_run_kcal_per_day');
+}
+
 // O SE do gasto medido ronda 130 kcal (plans/036): mostrar kcal com mais
 // precisão que isso é falsa exactidão. Baseline e gasto a 50, margem a 10.
 const roundTo = (n, step) => Math.round(n / step) * step;
@@ -220,11 +226,11 @@ async function refreshTargets() {
     return;
   }
 
-  // Só a forma actual (energy_diag com energy_delta_kcal) mostra blocos e notas;
-  // datas antigas mostram só o total.
+  // Só a forma actual (baseline plana desde 16/11: energy_diag com avg_run_kcal_per_day)
+  // mostra blocos e notas; datas antigas mostram só o total.
   const blocks = row.blocks_active;
   const diag = blocks?.energy_diag ?? null;
-  const currentShape = !!diag && Object.hasOwn(diag, 'energy_delta_kcal');
+  const currentShape = isCurrentShape(diag);
   const lookbackDays = diag?.lookback_days_used;
   const loggedDays   = diag?.days_logged_in_window;
 

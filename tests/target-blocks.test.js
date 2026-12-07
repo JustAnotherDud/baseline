@@ -1,7 +1,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScript } = require('./_load.js');
-const { deriveBlocks, energyNotes } = loadScript('js/views/targets.js');
+const { deriveBlocks, energyNotes, isCurrentShape } = loadScript('js/views/targets.js');
+
+test('forma actual: avg_run_kcal_per_day presente (mesmo null), com ou sem energy_delta_kcal', () => {
+  assert.equal(isCurrentShape({ avg_run_kcal_per_day: 12.5, energy_source: 'measured' }), true);
+  assert.equal(isCurrentShape({ avg_run_kcal_per_day: null, energy_source: 'carried' }), true);
+  assert.equal(isCurrentShape({ avg_run_kcal_per_day: 0, energy_delta_kcal: 0 }), true);
+  assert.equal(isCurrentShape({ avg_activity_kcal_per_day: 300, work_kcal_per_hour: 60 }), false);   // antes de 16/11
+  assert.equal(isCurrentShape(null), false);
+});
 
 // deriveBlocks só conhece a forma actual de blocks_active (plans/039 fase 3):
 // `core_kcal` e `activity_kcal_by_id`. Tudo o resto fica de fora.

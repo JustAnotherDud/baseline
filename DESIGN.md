@@ -118,7 +118,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 
 - **Sem build.** Um utilizador, sessões curtas: um bundler não se paga. Preço: ordem de scripts manual, `bump.js` para cache-busting, prefixos por módulo (`t*`, `body*`, `mc*`).
 - **Diário em snapshot.** O diário é um livro-razão: corrigir um alimento só afecta registos futuros.
-- **`daily_targets` só de leitura.** Uma fonte de verdade para a baseline de manutenção (e o delta). Sem linha para a data = sem baseline, nunca fallback. Só se lê `calories` (os macros que o cron ainda escreve não se usam). Os objetivos vêm de `app_config.goals`, lidos uma vez por carregamento; chave em falta ou erro = sem estados.
+- **`daily_targets` só de leitura.** Uma fonte de verdade para a baseline de manutenção (e o delta). Sem linha para a data = sem baseline, nunca fallback. Só tem `calories` e `blocks_active` (os macros saíram a 07/12/2026; os alvos de macros vêm só dos objetivos). Os objetivos vêm de `app_config.goals`, lidos uma vez por carregamento; chave em falta ou erro = sem estados.
 - **Guard de geração** em todo o loader async: descarta respostas fora de ordem.
 - **Integrações tolerantes a falha**: cada secção degrada sozinha. Toggles em Settings cortam o fetch.
 - **Charts**: `destroy()` antes de refazer; cores hex lidas de `:root` uma vez (`chartTheme`), porque o canvas não resolve `var(--…)`.

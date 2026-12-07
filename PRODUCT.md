@@ -10,7 +10,7 @@ A single power user (José, "Dud"): an endurance runner who also lifts. He uses 
 
 ## Product Purpose
 
-Baseline is a personal, single-user PWA that aggregates an athlete's nutrition, body composition, and training data into one mobile interface. Nutrition and body data live in Supabase, behind a login; the day's maintenance baseline (kcal and macros) is written into `daily_targets` by a scheduled SQL job (cron 7), which the app reads but never writes. Success is: the fastest possible food logging, an unambiguous read on "am I inside my ranges today, and how far from the baseline," and a single place to glance at body composition without opening other apps. It replaces a stack of consumer apps with one instrument tuned to exactly his workflow.
+Baseline is a personal, single-user PWA that aggregates an athlete's nutrition, body composition, and training data into one mobile interface. Nutrition and body data live in Supabase, behind a login; the day's maintenance baseline (kcal) is written into `daily_targets` by a scheduled SQL job (cron 7), which the app reads but never writes. Success is: the fastest possible food logging, an unambiguous read on "am I inside my ranges today, and how far from the baseline," and a single place to glance at body composition without opening other apps. It replaces a stack of consumer apps with one instrument tuned to exactly his workflow.
 
 ## Brand Personality
 

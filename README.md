@@ -25,7 +25,7 @@ Login obrigatório (Supabase Auth, email e palavra-passe, utilizador único, sig
 Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui.js`, `views/*.js`, `app.js` (último, chama `init()`).
 
 - `js/config.js`: `localDate()` e `APP_VERSION`.
-- `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `avgDelta7`), `rangeState`/`rangeColor`/`rangeText` e barras, a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
+- `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
 - `js/db.js`: queries do diário, scores do date picker.
 - `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `parseGramsExpr`.
 - `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático (ao voltar à app e a cada 60 s recarrega a vista atual, sem pisar um sheet aberto; se a app passou a meia-noite de Lisboa, o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje, e quem estava num dia passado ou futuro fica).

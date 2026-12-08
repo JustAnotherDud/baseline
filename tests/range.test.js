@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScript } = require('./_load.js');
-const { rangeState, rangeColor, rangeText, rangeBarScale, rangeBarPos, activeGoal, goalRanges, avgDelta7 } = loadScript('js/nutrition.js');
+const { rangeState, rangeColor, rangeText, rangeBarScale, rangeBarPos, activeGoal, goalRanges, kcalFloor } = loadScript('js/nutrition.js');
 
 // Objectos do sandbox vm têm outro prototype: spread antes de comparar.
 const norm = o => (o == null ? o : { ...o });
@@ -107,23 +107,12 @@ test('goalRanges: sem baseline, kcal null e macros continuam', () => {
   assert.equal(goalRanges(null, 3000), null);
 });
 
-test('avgDelta7: 7 dias antes de refDate com registos, nunca hoje', () => {
-  const rows = [
-    { date: '2026-11-22', n_entries: 5, delta_kcal: 217 },
-    { date: '2026-11-23', n_entries: 5, delta_kcal: 90 },
-    { date: '2026-11-24', n_entries: 0, delta_kcal: null },
-    { date: '2026-11-25', n_entries: 5, delta_kcal: 217 },
-    { date: '2026-11-29', n_entries: 5, delta_kcal: -315 },
-    { date: '2026-11-30', n_entries: 5, delta_kcal: -372 },
-  ];
-  // Ref 30/11 (hoje): janela 23..29 → 90, 217, −315
-  assert.equal(avgDelta7(rows, '2026-11-30', '2026-11-30'), -3);
-  // Ref 29/11: janela 22..28 → 217, 90, 217
-  assert.equal(avgDelta7(rows, '2026-11-29', '2026-11-30'), 175);
-  // Data futura: janela acaba antes de hoje
-  assert.equal(avgDelta7(rows, '2026-12-05', '2026-11-30'), -3);
-  // Menos de 3 dias com registos → null
-  assert.equal(avgDelta7(rows.slice(3), '2026-11-30', '2026-11-30'), null);
+test('kcalFloor: baseline + daily_floor; null sem piso, objetivo ou baseline', () => {
+  const g = { calories: { min: -500, max: -100, daily_floor: -600 } };
+  assert.equal(kcalFloor(g, 3062.4), 3062 - 600);
+  assert.equal(kcalFloor({ calories: { min: -500 } }, 3000), null);
+  assert.equal(kcalFloor(null, 3000), null);
+  assert.equal(kcalFloor(g, null), null);
 });
 
 test('rangeBarScale kcal: range no terço do meio', () => {

@@ -30,17 +30,11 @@ function goalRanges(goal, baseline) {
   return out;
 }
 
-// Média de delta_kcal (kcal − baseline) dos 7 dias antes de refDate com registos (linhas de
-// v_day_totals). Nunca conta hoje nem dias depois (incompletos). null com menos de 3 dias.
-function avgDelta7(rows, refDate, today) {
-  const end = refDate < today ? refDate : today;
-  const d = new Date(end + 'T12:00:00');
-  d.setDate(d.getDate() - 7);
-  const start = localDate(d);
-  const days = (rows || []).filter(r => !r.is_gap && r.n_entries > 0 && r.delta_kcal != null
-    && r.date >= start && r.date < end);
-  if (days.length < 3) return null;
-  return Math.round(days.reduce((s, r) => s + +r.delta_kcal, 0) / days.length);
+// Piso diário de kcal: baseline + calories.daily_floor do objetivo (kcal abaixo = dia assinalado).
+// null sem objetivo, sem piso ou sem baseline. A média de 7 dias vem da BD (rpc kcal_week).
+function kcalFloor(goal, baseline) {
+  const f = goal && goal.calories ? goal.calories.daily_floor : null;
+  return f == null || !(baseline > 0) ? null : Math.round(baseline) + +f;
 }
 
 // Estado face a {min, max}; null = sem piso/teto.
@@ -213,7 +207,9 @@ function histDdMm(iso) {
   return `${p[2]}/${p[1]}`;
 }
 
-function historyRowModel(r) {
+// floorDelta: calories.daily_floor do objetivo ativo (delta sobre o baseline) ou null; dia acabado
+// com delta abaixo dele ganha a etiqueta 'abaixo do piso'.
+function historyRowModel(r, floorDelta) {
   if (r.is_gap) {
     return { gap: true, key: r.date, title: `${histDdMm(r.date_from)} a ${histDdMm(r.date)} \u00B7 sem registo` };
   }
@@ -234,6 +230,7 @@ function historyRowModel(r) {
   else if (r.delta_kcal != null) {
     const d = Math.round(+r.delta_kcal);
     m.delta = (d > 0 ? '+' : d < 0 ? HIST_MINUS : '') + Math.abs(d);
+    if (floorDelta != null && !m.today && +r.delta_kcal < floorDelta) m.tags.push('abaixo do piso');
   }
   return m;
 }

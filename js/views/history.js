@@ -18,9 +18,11 @@ async function loadHistory() {
   if (!db) return;
   const gen = ++loadHistoryGen;
   const limit = Math.max(HISTORY_PAGE, histRows.length);
-  const { data, error } = await fetchHistory(limit);
+  const [{ data, error }, goals] = await Promise.all([fetchHistory(limit), fetchGoals()]);
   if (gen !== loadHistoryGen) return;
   if (error) { toast('Erro ao carregar histórico'); return; }
+  const g = activeGoal(goals);
+  histFloor = g && g.calories && g.calories.daily_floor != null ? +g.calories.daily_floor : null;
   histRows = data || [];
   histEnd = histRows.length < limit;
   renderHistory();
@@ -37,8 +39,10 @@ async function loadMoreHistory() {
   renderHistory();
 }
 
+let histFloor = null;   // calories.daily_floor do objetivo ativo (delta sobre o baseline)
+
 function historyRowHtml(r) {
-  const m = historyRowModel(r);
+  const m = historyRowModel(r, histFloor);
   if (m.gap) return `<div class="hist-row hist-gap">${escHtml(m.title)}</div>`;
   const dim = m.dimNums ? ' hist-dim' : '';
   const tags = m.tags.map(t => `<span class="hist-tag">${escHtml(t)}</span>`).join('');

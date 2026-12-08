@@ -53,6 +53,14 @@ test('delta com entradas mas sem target: "—"', () => {
   assert.equal(c.historyRowModel(row({ delta_kcal: null })).delta, DASH);
 });
 
+test('piso: dia acabado abaixo do piso ganha etiqueta; no piso, hoje e sem piso não', () => {
+  const tags = (o, f) => plain(c.historyRowModel(row(o), f).tags);
+  assert.deepEqual(tags({ delta_kcal: -601 }, -600), ['abaixo do piso']);
+  assert.deepEqual(tags({ delta_kcal: -600 }, -600), []);
+  assert.deepEqual(tags({ delta_kcal: -900 }, null), []);
+  assert.deepEqual(tags({ is_today: true, delta_kcal: -900 }, -600), ['em curso']);
+});
+
 test('hoje: etiqueta "em curso" e kcal/delta esbatidos', () => {
   const m = c.historyRowModel(row({ date: '2026-10-05', is_today: true, delta_kcal: -1591 }));
   assert.equal(m.today, true); assert.equal(m.dimNums, true);
@@ -99,6 +107,7 @@ function load(pages) {
   const ctx = loadScript(['js/nutrition.js', 'js/views/history.js'], {
     db, document: { getElementById: el, documentElement: {} }, toast: m => toasts.push(m),
     escHtml: s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
+    fetchGoals: async () => null,
     currentDate: '2026-10-05', setDateLabel: () => {}, go: v => { ctx._went = v; },
   });
   return { ctx, calls, els, toasts };

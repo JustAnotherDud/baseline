@@ -20,32 +20,28 @@ async function fetchGoals() {
   }
 }
 
-// Linhas de v_day_totals da janela de avgDelta7 (7 dias antes de refDate, nunca hoje).
-async function fetchDeltaWindow(refDate) {
-  if (!db) return [];
-  const today = localDate();
-  const end = refDate < today ? refDate : today;
-  const d = new Date(end + 'T12:00:00');
-  d.setDate(d.getDate() - 7);
-  const { data } = await db.from('v_day_totals').select('date,n_entries,delta_kcal,is_gap')
-    .gte('date', localDate(d)).lt('date', end);
-  return data || [];
+// Média de 7 dias das kcal (rpc kcal_week: 7 dias antes de refDate, nunca hoje). Uma linha
+// {avg_delta, n_days, status, diff, band_min, band_max}; null em erro.
+async function fetchKcalWeek(refDate) {
+  if (!db) return null;
+  const { data, error } = await db.rpc('kcal_week', { p_ref: refDate });
+  return error || !data || !data[0] ? null : data[0];
 }
 
 async function loadToday() {
   if (!db) return;
   const gen = ++loadTodayGen;
-  const [{ data, error }, meals, goals, baseline, deltaRows] = await Promise.all([
+  const [{ data, error }, meals, goals, baseline, week] = await Promise.all([
     db.from('diary').select('*, foods(label_check, label_check_note)').eq('date', currentDate).order('logged_at'),
     fetchMeals(currentDate),
     fetchGoals(),
     getBaselineForDate(currentDate),
-    fetchDeltaWindow(currentDate),
+    fetchKcalWeek(currentDate),
   ]);
   if (error) { toast('Erro ao carregar diário'); return; }
   if (gen !== loadTodayGen) return;
   currentMeals = meals || [];
-  renderToday(data || [], baseline, activeGoal(goals), avgDelta7(deltaRows, currentDate, localDate()));
+  renderToday(data || [], baseline, activeGoal(goals), week);
 }
 
 async function fetchMeals(dateStr) {

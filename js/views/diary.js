@@ -70,10 +70,10 @@ function rangeBarHtml(range, kind, value, color) {
 }
 
 // baseline: daily_targets.calories do dia (ou null). goal: objetivo ativo de app_config.goals (ou
-// null). avg7: média kcal − baseline dos 7 dias antes (avgDelta7), ou null.
-// Estados iguais para todos: abaixo do mín "−X ↓", acima do máx "+X ↑" (vermelho), dentro ✓ verde.
-// O ideal é só o traço na barra. Sem baseline: kcal só com o total (os macros são absolutos).
-function renderToday(entries, baseline, goal, avg7) {
+// null). week: linha de kcal_week (média de 7 dias, estado, n_days), ou null.
+// Macros: abaixo do mín "−X ↓", acima do máx "+X ↑" (vermelho), dentro ✓ verde. kcal: só a média de 7
+// dias tem estado (a barra mostra-a, com o ideal a traço). Sem baseline: kcal só com o total.
+function renderToday(entries, baseline, goal, week) {
   diaryEntries = entries;
   const rg = goalRanges(goal, baseline) || {};
   const tot = {kcal:0, fat:0, carb:0, prot:0, fiber:0};
@@ -90,26 +90,32 @@ function renderToday(entries, baseline, goal, avg7) {
   const signed = n => (n > 0 ? '+' : n < 0 ? SIGNED_MINUS : '') + Math.abs(n);
 
   // ── CALORIES ──
+  // O dia não tem estado de kcal (cor neutra): só o delta vs manutenção e, num dia acabado, o aviso do
+  // piso. O estado é o da média de 7 dias (week = linha de kcal_week).
   const kcalNum = r(tot.kcal);
-  const kr = rg.calories;   // null sem baseline ou sem objetivo
-  const kcalSt = hasData && kr ? rangeState(tot.kcal, kr) : null;
-  const kcalColor = kcalSt ? rangeColor(tot.kcal, kr) : 'var(--accent)';
+  const kcalColor = 'var(--accent)';
   let kcalRight = '';
-  if (kr) {
-    // Linha 1: estado + banda do dia; linha 2: ideal e manutenção (baseline).
-    const txt = rangeText(kr);
-    const line1 = !kcalSt
-      ? `<span style="color:var(--text3)">${txt}</span>`
-      : kcalSt.status === 'in'
-        ? `<span style="color:var(--accent)">✓ ${txt}</span>`
-        : `<span style="color:var(--red)">${kcalSt.status === 'above' ? '+' + kcalSt.diff + ' ↑' : SIGNED_MINUS + kcalSt.diff + ' ↓'} ${txt}</span>`;
-    const parts = [kr.ideal != null ? `ideal ${kr.ideal}` : '', `manutenção ${r(baseline)}`].filter(Boolean)
-      .map(s => `<span style="white-space:nowrap">${s}</span>`);
-    const line2 = `<span class="kcal-sub">${parts.join(' · ')}</span>`;
-    kcalRight = `<span class="kcal-right">${line1}${line2}</span>`;
+  if (baseline > 0) {
+    const floor = kcalFloor(goal, baseline);
+    const belowFloor = hasData && floor != null && currentDate < localDate() && tot.kcal < floor;
+    const line1 = hasData
+      ? `<span style="color:var(--text3)">${signed(r(tot.kcal - baseline))} vs manutenção</span>`
+      : '';
+    const warn = belowFloor
+      ? `<span style="color:var(--red);white-space:nowrap" title="${escHtml(goal.calories.floor_why || '')}">⚠ abaixo do piso ${floor}</span>`
+      : '';
+    const parts = [`<span style="white-space:nowrap">manutenção ${r(baseline)}</span>`, warn].filter(Boolean);
+    kcalRight = `<span class="kcal-right">${line1}<span class="kcal-sub">${parts.join(' · ')}</span></span>`;
   }
-  const avgLine = avg7 != null
-    ? `<div class="kcal-avg7">7 dias: ${signed(avg7)}/dia vs manutenção</div>`
+  // Média de 7 dias: delta médio, estado face à banda (delta sobre o baseline) e dias na média.
+  const hasWeek = week && week.avg_delta != null;
+  const weekRange = hasWeek && week.band_min != null && week.band_max != null
+    ? { min: week.band_min, max: week.band_max, ideal: goal && goal.calories ? goal.calories.ideal : null } : null;
+  const weekColor = week && week.status === 'in' ? 'var(--accent)' : 'var(--red)';
+  const avgLine = hasWeek
+    ? `<div class="kcal-avg7">7 dias: ${signed(week.avg_delta)}/dia vs manutenção `
+      + (week.status ? rangeBadgeHtml({ status: week.status, diff: week.diff }, '') + ' · ' : '')
+      + `${week.n_days} ${week.n_days === 1 ? 'dia' : 'dias'}</div>`
     : '';
 
   // ── MACROS (grid) ── gramas absolutos do objetivo; sem objetivo, só o valor.
@@ -148,7 +154,7 @@ function renderToday(entries, baseline, goal, avg7) {
       <span class="diary-kcal-tgt" style="cursor:pointer" onclick="go('targets')" title="Ver objetivo e manutenção">kcal</span>
       ${kcalRight}
     </div>
-    ${kr ? rangeBarHtml(kr, 'kcal', hasData ? tot.kcal : null, kcalColor) : ''}
+    ${weekRange ? rangeBarHtml(weekRange, 'kcal', week.avg_delta, weekColor) : ''}
     ${avgLine}
     <div class="macro-grid">${cellsHTML}</div>`;
 

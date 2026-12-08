@@ -111,7 +111,8 @@ function renderToday(entries, baseline, goal, week) {
   const hasWeek = week && week.avg_delta != null;
   const weekRange = hasWeek && week.band_min != null && week.band_max != null
     ? { min: week.band_min, max: week.band_max, ideal: goal && goal.calories ? goal.calories.ideal : null } : null;
-  const weekColor = week && week.status === 'in' ? 'var(--accent)' : 'var(--red)';
+  // status null (menos de 3 dias, decidido em kcal_week): sem cor de estado
+  const weekColor = !week || !week.status ? 'var(--text3)' : week.status === 'in' ? 'var(--accent)' : 'var(--red)';
   const avgLine = hasWeek
     ? `<div class="kcal-avg7">7 dias: ${signed(week.avg_delta)}/dia vs manutenção `
       + (week.status ? rangeBadgeHtml({ status: week.status, diff: week.diff }, '') + ' · ' : '')

@@ -25,8 +25,8 @@ Login obrigatório (Supabase Auth, email e palavra-passe, utilizador único, sig
 Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui.js`, `views/*.js`, `app.js` (último, chama `init()`).
 
 - `js/config.js`: `localDate()` e `APP_VERSION`.
-- `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
-- `js/db.js`: queries do diário, scores do date picker.
+- `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, os textos dos tooltips do Diário (`weekTipText`, `kcalBarTipText`, `baselineTipText`), a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
+- `js/db.js`: queries do diário (`fetchKcalWeek`, `fetchTargetRow`), scores do date picker.
 - `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `parseGramsExpr`.
 - `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático (ao voltar à app e a cada 60 s recarrega a vista atual, sem pisar um sheet aberto; se a app passou a meia-noite de Lisboa, o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje, e quem estava num dia passado ou futuro fica).
 - `js/views/`: `diary`, `log` (sheet de registo), `foods`, `targets`, `stats`, `history` (Histórico), `body` (Forma).
@@ -39,7 +39,8 @@ Views: Diário, Comida, Forma e Mais (Manutenção, Histórico, Estatísticas, D
 - `diary`: uma linha por item. `date`, `meal_id` (refeição do dia, FK para `meals`; `meal` é o slot antigo, ainda em uso, preenchido pelo trigger `diary_meal`), `food_id` (null em entrada rápida), `food_name`, `grams` (null em entrada rápida), `calories`, `protein`, `carbs`, `fat`, `saturated_fat`, `sugar`, `fiber`, `has_tara`, `logged_at`. Os nutrientes são um snapshot do momento do registo.
 - `daily_targets`: uma linha por `date`, escrita só pela BD (cron 7, SQL, plano 039). Colunas: `calories` (o baseline de manutenção do dia), `blocks_active` (jsonb: `core_kcal`, `activity_kcal_by_id`, `activity_meta` `{id:{type,km}}` para os chips, `energy_diag`) e `updated_at`; os macros saíram a 07/12/2026. Linhas anteriores a 16/11 têm a forma antiga (`work_kcal`, `gym_kcal`, `gym_planned`, `run_type_*`, sem `energy_diag.avg_run_kcal_per_day`): a PWA mostra só o total, sem o painel de blocos.
 - `meals`: uma linha por refeição e dia (`date`, `name` opcional, `started_at` editável, `legacy_key` do slot antigo). Sem limite de refeições por dia. Vista `v_meal_day`: `no` (número calculado pela hora, só para mostrar), `is_latest`, `sort_at` (`started_at`, senão 1.ª entrada, senão criação), totais. RPC `meal_new` (cria) e `meal_suggest` (regra das 2 h). Só se apaga uma refeição vazia (`ON DELETE RESTRICT`); as vazias ficam até as apagares.
-- `app_config`: `maintenance_baseline_start` (2026-09-16: desde aí o target é manutenção pura e o delta é comparável); `goals` (jsonb, valores editados na BD: `{"active":"perder_gordura","reviewed_at":…,"goals":{"<chave>":{"label","description","calories":{"relative_to":"baseline","min":-500,"ideal":-300,"max":-100,"why"},"protein":{"min","ideal","max","why"},"fat":…,"carbs":…,"fiber":…}}}`; kcal em delta sobre `daily_targets.calories`, macros em gramas; `max: null` = sem teto; a página Manutenção só troca `active`; sem a chave a app não mostra estados).
+- `app_config`: `maintenance_baseline_start` (2026-09-16: desde aí o target é manutenção pura e o delta é comparável); `goals` (jsonb, valores editados na BD: `{"active":"perder_gordura","reviewed_at":…,"goals":{"<chave>":{"label","description","calories":{"relative_to":"baseline","min":-500,"ideal":-300,"max":-100,"why","daily_floor":-600,"floor_why"},"protein":{"min","ideal","max","why"},"fat":…,"carbs":…,"fiber":…}}}`; kcal em delta sobre `daily_targets.calories`, macros em gramas; `max: null` = sem teto; a página Manutenção só troca `active`; sem a chave a app não mostra estados).
+- RPC `kcal_week(p_ref)`: média de 7 dias das kcal (ver "Kcal: média de 7 dias"). Fonte única da PWA e do MCP `sync_hub_nutrition_summary`.
 - `body_comp`: `date`, `weight_kg`, `body_fat_pct`, `muscle_mass_kg`, `bone_mass_kg`, `water_pct`. Preenchida pela sincronização do Garmin.
 
 ## Pesquisa de alimentos
@@ -64,6 +65,16 @@ Os preços, os custos e as promoções saíram do Baseline (plano 041 do sync_hu
 
 - Alimentos, pesquisa: `,` = ou, `&` = e, `!` nega (nome e marca). Ex.: `continente&!light` (`foodMatchesQuery` em `nutrition.js`). O contador mostra "N de M" com filtro activo. Título, separadores, pesquisa, chips e uma linha de ajuda (ordem activa + filtro em palavras) ficam pinados no topo; `describeFoodQuery` e `foodsHelpLines`.
 - Estatísticas, aderência calórica: tocar num ponto abre um tooltip "dd/mm · N%" (toque noutro ponto troca; tocar fora, no mesmo ponto, Esc ou scroll fecha); o `title` fica para desktop. `adherenceDotText` e `tipLeft` em `nutrition.js`.
+## Kcal: média de 7 dias
+
+No Diário as kcal não têm estado por dia. `kcal_week(p_ref)` (SQL, migrações 055 e 056) devolve `avg_delta` (média de `delta_kcal` = kcal − baseline), `n_days`, `status` (`below`/`in`/`above` face a `calories.min`/`max` do objetivo ativo), `diff` e a banda. Janela: os 7 dias antes de `p_ref` (nunca hoje; `p_ref` é limitado a hoje), só dias com diário. Com 1 ou mais dias há média e `n_days`; `status` e `diff` só com 3 ou mais (null abaixo disso: a média sai sem cor). O Diário mostra o delta médio, o estado e os dias na média, com a barra das kcal a mostrar a média.
+
+O dia atual mostra só o que comeu face ao baseline (sem cor de estado). Piso diário: `calories.daily_floor` (-600) em `app_config.goals`; kcal abaixo de baseline + piso dão `⚠ abaixo do piso` no Diário (só dias acabados, hoje a meio nunca) e a etiqueta `abaixo do piso` no Histórico. É um aviso, não um estado.
+
+Tooltips (só com rato, `@media (hover: hover)`; no toque não aparece nada): linha dos 7 dias (janela, dias, banda, ideal, distância ao ideal), barra das kcal (zona, traço, bola) e delta/manutenção (manutenção = núcleo `core_kcal` + corrida do dia de `blocks_active`, mais o piso e o `floor_why`). Os textos vêm dos dados, em `nutrition.js`.
+
+Ainda por dia: os pontos de aderência das Estatísticas e o score do date picker (`getDayScores`) avaliam as kcal de cada dia contra a banda.
+
 ## Histórico
 
 Mais → Histórico: uma linha por dia, do mais recente para o mais antigo, do primeiro dia com diário até hoje (nunca dias futuros), em blocos de 30 linhas com "Carregar mais". Tocar numa linha abre o diário desse dia. Fonte: vista `v_day_totals` (`security_invoker`); a PWA só formata (`historyRowModel` em `nutrition.js`).
@@ -71,6 +82,7 @@ Mais → Histórico: uma linha por dia, do mais recente para o mais antigo, do p
 - Linha 1: dia, kcal, delta vs baseline de manutenção (`daily_targets`). Linha 2: P / C / F / fibra e etiquetas.
 - Dia sem entradas: tudo "—". Delta antes de `maintenance_baseline_start`: célula vazia.
 - Hoje: etiqueta "em curso", kcal e delta esbatidos (um dia a meio não é défice).
+- Dia acabado com delta abaixo de `calories.daily_floor`: etiqueta "abaixo do piso" (nunca em hoje).
 - Sequências de 3 ou mais dias sem entradas vêm colapsadas na vista numa só linha ("12/07 a 18/07 · sem registo"), por isso um bloco são 30 linhas, não 30 dias. Hoje nunca entra numa sequência.
 
 ## View Forma

@@ -9,6 +9,7 @@ Mapa da app, schema e integrações: `README.md`. Produto e design: `PRODUCT.md`
 - Diário em snapshot: editar `foods` não muda registos antigos.
 - `daily_targets` (a baseline de manutenção do dia) é só de leitura na PWA. Só a BD escreve (cron 7, SQL).
 - Datas `YYYY-MM-DD` por `localDate()`, nunca `toISOString()`.
+- Kcal sem estado por dia no Diário: a média de 7 dias vem da rpc `kcal_week` (a regra dos 3 dias está lá; não recalcular em JS). O piso diário é só um aviso. Tooltips só com `@media (hover: hover)`.
 
 ## Antes de cada push
 

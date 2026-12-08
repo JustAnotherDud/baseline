@@ -37,6 +37,72 @@ function kcalFloor(goal, baseline) {
   return f == null || !(baseline > 0) ? null : Math.round(baseline) + +f;
 }
 
+// ── TOOLTIPS DO DIÁRIO (só com rato; ver .has-tip no CSS) ────────────────────
+// Texto puro, linhas separadas por \n. Tudo vem dos dados passados; sem dados, ''.
+
+const tipSigned = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n));
+const tipNum = v => v != null && Number.isFinite(+v);
+
+// Janela de kcal_week: [ref-7, ref) com ref limitado a hoje. {from, to} ISO, ambos incluídos.
+function weekWindow(refDate, today) {
+  const end = refDate < today ? refDate : today;
+  const f = new Date(end + 'T12:00:00'); f.setDate(f.getDate() - 7);
+  const t = new Date(end + 'T12:00:00'); t.setDate(t.getDate() - 1);
+  return { from: localDate(f), to: localDate(t) };
+}
+
+// Linha "7 dias": janela, dias na média, banda e ideal, distância da média ao ideal, e porque
+// não há estado (menos de 3 dias, ou objetivo sem banda).
+function weekTipText(week, goal, refDate, today) {
+  if (!week || week.avg_delta == null) return '';
+  const w = weekWindow(refDate, today), n = week.n_days;
+  const ideal = goal && goal.calories && tipNum(goal.calories.ideal) ? +goal.calories.ideal : null;
+  const lines = [`Janela ${histDdMm(w.from)} a ${histDdMm(w.to)}, sem hoje`, `${n} ${n === 1 ? 'dia' : 'dias'} com diário`];
+  const band = week.band_min != null && week.band_max != null ? `Banda ${tipSigned(week.band_min)} a ${tipSigned(week.band_max)}` : '';
+  const id = ideal != null ? `ideal ${tipSigned(ideal)}` : '';
+  if (band || id) lines.push([band, id].filter(Boolean).join(' · '));
+  if (ideal != null) {
+    const d = Math.round(week.avg_delta - ideal), tot = Math.abs(d) * n;
+    lines.push(d === 0 ? 'Média no ideal'
+      : `${Math.abs(d)} kcal/dia ${d > 0 ? 'acima' : 'abaixo'} do ideal, ~${tot >= 100 ? Math.round(tot / 10) * 10 : tot} ${n === 7 ? 'na semana' : `em ${n} dias`}`);
+  }
+  if (week.status == null) lines.push(n < 3 ? `Sem estado: só com 3 ou mais dias (há ${n})` : 'Sem estado: o objetivo não tem banda de kcal');
+  return lines.join('\n');
+}
+
+// Barra das kcal, como o rangeBarHtml a desenha: zona = banda min..max do objetivo (delta vs manutenção),
+// traço = ideal, bola = a média de 7 dias (cor = estado). '' sem banda.
+function kcalBarTipText(week, goal) {
+  if (!week || week.band_min == null || week.band_max == null || week.avg_delta == null) return '';
+  const ideal = goal && goal.calories && tipNum(goal.calories.ideal) ? +goal.calories.ideal : null;
+  return `Zona: banda do objetivo (${tipSigned(week.band_min)} a ${tipSigned(week.band_max)} vs manutenção)`
+    + (ideal != null ? ` · traço: ideal (${tipSigned(ideal)})` : '')
+    + `\nBola: média de 7 dias (${tipSigned(week.avg_delta)}); verde dentro, vermelho fora, cinzento com menos de 3 dias`;
+}
+
+// Manutenção do dia = núcleo (gasto sem corrida) + corrida do dia (chips de deriveBlocks), e o piso
+// do dia (baseline + calories.daily_floor) com o floor_why do objetivo. diag = blocks_active.energy_diag.
+function baselineTipText(baseline, chips, diag, goal) {
+  if (!(baseline > 0)) return '';
+  const r = Math.round;
+  const lines = [`Manutenção ${r(baseline)} kcal`];
+  const core = (chips || []).find(c => c.label === 'Núcleo');
+  if (core) {
+    const med = diag && tipNum(diag.expenditure_estimate_kcal) && tipNum(diag.avg_run_kcal_per_day)
+      ? ` (medido ${r(+diag.expenditure_estimate_kcal)} − corrida média ${r(+diag.avg_run_kcal_per_day)})` : '';
+    lines.push(`Núcleo ${r(core.value)}: gasto sem corrida${med}`);
+    const acts = chips.filter(c => c !== core);
+    lines.push(acts.length ? acts.map(c => `+ ${c.text || `${c.label} ${r(c.value)}`}`).join('\n') : '+ corrida do dia: nenhuma');
+  }
+  const floor = kcalFloor(goal, baseline);
+  if (floor != null) {
+    const df = +goal.calories.daily_floor;
+    lines.push(`Piso do dia: ${r(baseline)} ${df < 0 ? '−' : '+'} ${Math.abs(df)} = ${floor} kcal`);
+    if (goal.calories.floor_why) lines.push(String(goal.calories.floor_why));
+  }
+  return lines.join('\n');
+}
+
 // Estado face a {min, max}; null = sem piso/teto.
 // Devolve null sem range ou sem limites. Limites contam como dentro; diff é inteiro, positivo.
 function rangeState(actual, range) {

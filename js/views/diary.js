@@ -58,7 +58,8 @@ function rangeBadgeHtml(st, cls) {
 
 // Barra de range (decorativa): trilho, banda min..max, traço no ideal (se houver) e
 // marcador do valor (só com `value` != null). kind: 'kcal' ou 'macro' (escala e tamanhos).
-function rangeBarHtml(range, kind, value, color) {
+// tip (opcional): texto do tooltip de rato (data-tip, ver .has-tip).
+function rangeBarHtml(range, kind, value, color, tip) {
   const scale = rangeBarScale(range, kind);
   if (!scale) return '';
   const pos = v => rangeBarPos(v, scale).toFixed(2);
@@ -66,14 +67,17 @@ function rangeBarHtml(range, kind, value, color) {
   const right = range.max != null ? +pos(range.max) : 100;
   const base = range.ideal != null ? `<span class="rbar-base" style="left:${pos(range.ideal)}%"></span>` : '';
   const dot = value != null ? `<span class="rbar-dot" style="left:${pos(value)}%;background:${color}"></span>` : '';
-  return `<div class="rbar rbar-${kind}" aria-hidden="true"><span class="rbar-band" style="left:${left}%;width:${right - left}%"></span>${base}${dot}</div>`;
+  const tipAttr = tip ? ` has-tip" data-tip="${escHtml(tip)}` : '';
+  return `<div class="rbar rbar-${kind}${tipAttr}" aria-hidden="true"><span class="rbar-band" style="left:${left}%;width:${right - left}%"></span>${base}${dot}</div>`;
 }
 
 // baseline: daily_targets.calories do dia (ou null). goal: objetivo ativo de app_config.goals (ou
 // null). week: linha de kcal_week (média de 7 dias, estado, n_days), ou null.
 // Macros: abaixo do mín "−X ↓", acima do máx "+X ↑" (vermelho), dentro ✓ verde. kcal: só a média de 7
 // dias tem estado (a barra mostra-a, com o ideal a traço). Sem baseline: kcal só com o total.
-function renderToday(entries, baseline, goal, week) {
+// blocks: daily_targets.blocks_active do dia (composição da manutenção, para o tooltip), ou null.
+// Tooltips de rato (.has-tip): 7 dias, barra das kcal e delta/manutenção; textos em nutrition.js.
+function renderToday(entries, baseline, goal, week, blocks) {
   diaryEntries = entries;
   const rg = goalRanges(goal, baseline) || {};
   const tot = {kcal:0, fat:0, carb:0, prot:0, fiber:0};
@@ -102,10 +106,12 @@ function renderToday(entries, baseline, goal, week) {
       ? `<span style="color:var(--text3)">${signed(r(tot.kcal - baseline))} vs manutenção</span>`
       : '';
     const warn = belowFloor
-      ? `<span style="color:var(--red);white-space:nowrap" title="${escHtml(goal.calories.floor_why || '')}">⚠ abaixo do piso ${floor}</span>`
+      ? `<span style="color:var(--red);white-space:nowrap">⚠ abaixo do piso ${floor}</span>`
       : '';
     const parts = [`<span style="white-space:nowrap">manutenção ${r(baseline)}</span>`, warn].filter(Boolean);
-    kcalRight = `<span class="kcal-right">${line1}<span class="kcal-sub">${parts.join(' · ')}</span></span>`;
+    const diag = blocks && blocks.energy_diag;
+    const tip = baselineTipText(baseline, blocks ? deriveBlocks(blocks).chips : [], diag, goal);
+    kcalRight = `<span class="kcal-right has-tip tip-r" data-tip="${escHtml(tip)}">${line1}<span class="kcal-sub">${parts.join(' · ')}</span></span>`;
   }
   // Média de 7 dias: delta médio, estado face à banda (delta sobre o baseline) e dias na média.
   const hasWeek = week && week.avg_delta != null;
@@ -114,9 +120,9 @@ function renderToday(entries, baseline, goal, week) {
   // status null (menos de 3 dias, decidido em kcal_week): sem cor de estado
   const weekColor = !week || !week.status ? 'var(--text3)' : week.status === 'in' ? 'var(--accent)' : 'var(--red)';
   const avgLine = hasWeek
-    ? `<div class="kcal-avg7">7 dias: ${signed(week.avg_delta)}/dia vs manutenção `
+    ? `<div class="kcal-avg7"><span class="has-tip" data-tip="${escHtml(weekTipText(week, goal, currentDate, localDate()))}">7 dias: ${signed(week.avg_delta)}/dia vs manutenção `
       + (week.status ? rangeBadgeHtml({ status: week.status, diff: week.diff }, '') + ' · ' : '')
-      + `${week.n_days} ${week.n_days === 1 ? 'dia' : 'dias'}</div>`
+      + `${week.n_days} ${week.n_days === 1 ? 'dia' : 'dias'}</span></div>`
     : '';
 
   // ── MACROS (grid) ── gramas absolutos do objetivo; sem objetivo, só o valor.
@@ -155,7 +161,7 @@ function renderToday(entries, baseline, goal, week) {
       <span class="diary-kcal-tgt" style="cursor:pointer" onclick="go('targets')" title="Ver objetivo e manutenção">kcal</span>
       ${kcalRight}
     </div>
-    ${weekRange ? rangeBarHtml(weekRange, 'kcal', week.avg_delta, weekColor) : ''}
+    ${weekRange ? rangeBarHtml(weekRange, 'kcal', week.avg_delta, weekColor, kcalBarTipText(week, goal)) : ''}
     ${avgLine}
     <div class="macro-grid">${cellsHTML}</div>`;
 

@@ -1,11 +1,11 @@
 let loadTodayGen = 0;
 let currentMeals = [];   // v_meal_day do dia em vista (ordem do dia; `no` só para mostrar)
 
-// Baseline de manutenção do dia (daily_targets.calories); null sem linha.
-async function getBaselineForDate(dateStr) {
+// Linha de daily_targets do dia ({calories, blocks_active}); null sem linha. A baseline é calories.
+async function fetchTargetRow(dateStr) {
   if (!db) return null;
-  const { data } = await db.from('daily_targets').select('calories').eq('date', dateStr).maybeSingle();
-  return data && data.calories > 0 ? +data.calories : null;
+  const { data } = await db.from('daily_targets').select('calories,blocks_active').eq('date', dateStr).maybeSingle();
+  return data || null;
 }
 
 // app_config.goals inteiro ({active, goals, ...}). Chave em falta ou erro: null (sem estados).
@@ -31,17 +31,18 @@ async function fetchKcalWeek(refDate) {
 async function loadToday() {
   if (!db) return;
   const gen = ++loadTodayGen;
-  const [{ data, error }, meals, goals, baseline, week] = await Promise.all([
+  const [{ data, error }, meals, goals, targetRow, week] = await Promise.all([
     db.from('diary').select('*, foods(label_check, label_check_note)').eq('date', currentDate).order('logged_at'),
     fetchMeals(currentDate),
     fetchGoals(),
-    getBaselineForDate(currentDate),
+    fetchTargetRow(currentDate),
     fetchKcalWeek(currentDate),
   ]);
   if (error) { toast('Erro ao carregar diário'); return; }
   if (gen !== loadTodayGen) return;
   currentMeals = meals || [];
-  renderToday(data || [], baseline, activeGoal(goals), week);
+  const baseline = targetRow && targetRow.calories > 0 ? +targetRow.calories : null;
+  renderToday(data || [], baseline, activeGoal(goals), week, targetRow && targetRow.blocks_active);
 }
 
 async function fetchMeals(dateStr) {

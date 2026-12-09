@@ -6,6 +6,7 @@ const SORT_CONFIG = {
   p_kcal:   { asc: 'P/Kcal ↓', desc: 'P/Kcal ↑', default: 'desc' },
   c_kcal:   { asc: 'C/Kcal ↓', desc: 'C/Kcal ↑', default: 'desc' },
   f_kcal:   { asc: 'F/Kcal ↓', desc: 'F/Kcal ↑', default: 'desc' },
+  fiber:    { asc: 'Fibra ↓',  desc: 'Fibra ↑',  default: 'desc' },
 };
 
 // Linha de ajuda por baixo dos chips: ordem activa (+ filtro de pesquisa, se houver).
@@ -15,6 +16,7 @@ const SORT_HELP = {
   p_kcal:   { asc: 'menos proteína por kcal primeiro', desc: 'mais proteína por kcal primeiro' },
   c_kcal:   { asc: 'menos hidratos por kcal primeiro', desc: 'mais hidratos por kcal primeiro' },
   f_kcal:   { asc: 'menos gordura por kcal primeiro', desc: 'mais gordura por kcal primeiro' },
+  fiber:    { asc: 'menos fibra por 100 g primeiro', desc: 'mais fibra por 100 g primeiro' },
 };
 
 function foodsHelpLines(sort, dir, rawQuery) {
@@ -71,6 +73,7 @@ function sortFoodsBy(foods, sort, dir) {
   const ratio = (val, kcal) => kcal ? (val || 0) / kcal : 0;
   switch (sort) {
     case 'calories': return arr.sort((a,b) => mul * (a.calories_per_100g - b.calories_per_100g));
+    case 'fiber':    return arr.sort((a,b) => mul * ((a.fiber_per_100g || 0) - (b.fiber_per_100g || 0)));
     case 'p_kcal':
     case 'c_kcal':
     case 'f_kcal': {
@@ -118,7 +121,7 @@ function renderFoods(foods) {
 
   const sort = currentSortState.sort;
   const HL = 'color:var(--accent);font-weight:600';
-  const hlMacro = RATIO_META[sort] ? RATIO_META[sort].macro : null;
+  const hlMacro = RATIO_META[sort] ? RATIO_META[sort].macro : sort === 'fiber' ? 'Fib' : null;
   const macroPair = (letter, val) => [letter, val || 0, hlMacro === letter ? HL : ''];
 
   el.innerHTML = '';
@@ -126,9 +129,11 @@ function renderFoods(foods) {
     const macros = macroPairs([macroPair('F', f.fat_per_100g), macroPair('C', f.carbs_per_100g),
       macroPair('Fib', f.fiber_per_100g), macroPair('P', f.protein_per_100g)]);
 
-    // Coluna direita: rácio no sort por rácio, senão kcal/100g (só números).
+    // Coluna direita: rácio no sort por rácio, fibra g/100g no sort por fibra, senão kcal/100g (só números).
     let rightCol;
-    if (RATIO_META[sort]) {
+    if (sort === 'fiber') {
+      rightCol = `<div class="fi-kcal" style="${HL}">${numPt(f.fiber_per_100g || 0, 1)}<br><span style="font-size:9px;color:var(--text3)">fibra g/100g</span></div>`;
+    } else if (RATIO_META[sort]) {
       const meta  = RATIO_META[sort];
       const kcal  = f.calories_per_100g || 0;
       const ratio = kcal ? numPt(f[meta.field] / kcal, 2) : '—';

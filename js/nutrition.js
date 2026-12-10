@@ -30,6 +30,22 @@ function goalRanges(goal, baseline) {
   return out;
 }
 
+// Proteína e gordura podem vir de g/kg: goals_resolved já devolve os gramas (spec.min/ideal/max) para o peso do
+// dia e mantém spec.per_kg {min?, ideal?, max?}. Texto "1,6 g/kg" de um campo; '' se o campo não é por kg.
+function perKgText(spec, field) {
+  const v = spec && spec.per_kg ? spec.per_kg[field] : null;
+  return v == null ? '' : `${numPt(v)} g/kg`;
+}
+
+// Tooltip das barras de proteína e gordura: "mín 1,6 · ideal 1,8 g/kg × 69,4 kg". '' sem per_kg ou sem peso.
+function perKgTipText(spec, weight) {
+  const pk = spec && spec.per_kg;
+  if (!pk || !(weight > 0)) return '';
+  const parts = [['min', 'mín'], ['ideal', 'ideal'], ['max', 'máx']]
+    .filter(([f]) => pk[f] != null).map(([f, label]) => `${label} ${numPt(pk[f])}`);
+  return parts.length ? `${parts.join(' · ')} g/kg × ${numPt(weight)} kg` : '';
+}
+
 // Piso diário de kcal: baseline + calories.daily_floor do objetivo (kcal abaixo = dia assinalado).
 // null sem objetivo, sem piso ou sem baseline. A média de 7 dias vem da BD (rpc kcal_week).
 function kcalFloor(goal, baseline) {

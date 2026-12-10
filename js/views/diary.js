@@ -59,7 +59,8 @@ function rangeBadgeHtml(st, cls) {
 // Barra de range (decorativa): trilho, banda min..max, traço no ideal (se houver) e
 // marcador do valor (só com `value` != null). kind: 'kcal' ou 'macro' (escala e tamanhos).
 // tip (opcional): texto do tooltip de rato (data-tip, ver .has-tip).
-function rangeBarHtml(range, kind, value, color, tip) {
+// tipRight: o tooltip ancora à direita (última coluna do grid, para não sair do ecrã).
+function rangeBarHtml(range, kind, value, color, tip, tipRight) {
   const scale = rangeBarScale(range, kind);
   if (!scale) return '';
   const pos = v => rangeBarPos(v, scale).toFixed(2);
@@ -67,7 +68,7 @@ function rangeBarHtml(range, kind, value, color, tip) {
   const right = range.max != null ? +pos(range.max) : 100;
   const base = range.ideal != null ? `<span class="rbar-base" style="left:${pos(range.ideal)}%"></span>` : '';
   const dot = value != null ? `<span class="rbar-dot" style="left:${pos(value)}%;background:${color}"></span>` : '';
-  const tipAttr = tip ? ` has-tip" data-tip="${escHtml(tip)}` : '';
+  const tipAttr = tip ? ` has-tip${tipRight ? ' tip-r' : ''}" data-tip="${escHtml(tip)}` : '';
   return `<div class="rbar rbar-${kind}${tipAttr}" aria-hidden="true"><span class="rbar-band" style="left:${left}%;width:${right - left}%"></span>${base}${dot}</div>`;
 }
 
@@ -77,7 +78,8 @@ function rangeBarHtml(range, kind, value, color, tip) {
 // dias tem estado (a barra mostra-a, com o ideal a traço). Sem baseline: kcal só com o total.
 // blocks: daily_targets.blocks_active do dia (composição da manutenção, para o tooltip), ou null.
 // Tooltips de rato (.has-tip): 7 dias, barra das kcal e delta/manutenção; textos em nutrition.js.
-function renderToday(entries, baseline, goal, week, blocks) {
+// weight: peso de referência do dia (goals_resolved), só para o tooltip g/kg das barras de proteína e gordura.
+function renderToday(entries, baseline, goal, week, blocks, weight) {
   diaryEntries = entries;
   const rg = goalRanges(goal, baseline) || {};
   const tot = {kcal:0, fat:0, carb:0, prot:0, fiber:0};
@@ -139,7 +141,8 @@ function renderToday(entries, baseline, goal, week, blocks) {
     const topRight = st ? rangeBadgeHtml(st, 'macro-cell-badge') : '';
     const rngLine = rngTxt
       ? `<div class="macro-cell-tgt" style="margin-top:3px">${rngTxt}</div>`
-        + rangeBarHtml(range, 'macro', hasData ? m.actual : null, rangeColor(m.actual, range))
+        + rangeBarHtml(range, 'macro', hasData ? m.actual : null, rangeColor(m.actual, range),
+                       perKgTipText(goal && goal[m.key], weight), m.key === 'protein')
       : '';
 
     return `<div class="macro-cell" data-nutrient="${m.key}">

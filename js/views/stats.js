@@ -39,7 +39,7 @@ async function loadStats() {
     db.from('diary')
       .select('date')
       .gte('date', streakFrom).lte('date', to),
-    fetchGoals(),
+    fetchGoals(to),   // peso do último dia do período (as médias usam um só objetivo)
   ]);
   const goal = activeGoal(goals);
 

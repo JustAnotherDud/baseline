@@ -121,7 +121,7 @@ body {
 /* Tooltip de rato (data-tip): só com ponteiro que faz hover; no toque não existe nada. .tip-r ancora à direita. */
 @media (hover: hover) {
   .has-tip { position: relative; cursor: help; }
-  .rbar-kcal.has-tip::before { content: ''; position: absolute; inset: -8px 0; }
+  .rbar.has-tip::before { content: ''; position: absolute; inset: -8px 0; }
   .has-tip:hover::after {
     content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 0; z-index: 40;
     width: max-content; max-width: min(300px, calc(100vw - 40px)); box-sizing: border-box; padding: 8px 10px;
@@ -622,6 +622,7 @@ input[type="number"] { font-family: var(--mono); }
 .goal-val { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); text-align: right; padding-top: 12px; border-top: 1px solid var(--border); }
 .goal-none { color: var(--text3); font-weight: 400; }
 .goal-sub { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--text3); }
+.goal-weight { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 12px; }
 .goal-why { grid-column: 1 / -1; font-size: 13px; color: var(--text2); line-height: 1.4; padding: 6px 0 12px; }
 .t-row { flex-wrap: wrap; }
 .block-chip { padding: 4px 10px; border-radius: 20px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }

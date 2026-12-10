@@ -39,12 +39,24 @@ function renderGoalPicker(goals) {
   desc.textContent = g ? (g.description || '') : 'Sem objetivo ativo em app_config.goals.';
 }
 
+// Linha por baixo da tabela: peso que resolveu os g/kg e de onde veio. Vazia sem objetivos.
+function renderGoalWeight(goals) {
+  const el = document.getElementById('goal-weight');
+  if (!el) return;
+  const w = goals && goals.weight_kg;
+  const src = goals && goals.weight_source === 'avg7' ? 'média de 7 dias' : 'última pesagem';
+  el.textContent = !goals ? '' : w == null ? 'Peso de referência: sem pesagens (gramas de reserva)'
+    : `Peso de referência: ${numPt(w, 1)} kg (${src})`;
+}
+
 // Tabela mín / ideal / máx do objetivo ativo. kcal: absolutas do dia ("2762") com o delta por baixo
 // ("(−300)"); sem baseline, só o delta. why por baixo de cada linha.
-function renderGoalTable(goal, baseline) {
+function renderGoalTable(goal, baseline, goals) {
   const el = document.getElementById('goal-table');
   el.innerHTML = '';
+  renderGoalWeight(goals);
   if (!goal) return;
+  const hasWeight = goals && goals.weight_kg != null;   // sem peso, os gramas são o fallback: sem g/kg
   const rg = goalRanges(goal, baseline);
   const cell = (cls, text, sub) => {
     const c = document.createElement('div');
@@ -66,7 +78,10 @@ function renderGoalTable(goal, baseline) {
     el.appendChild(cell('goal-label', label, unit));
     ['min', 'ideal', 'max'].forEach(f => {
       if (spec[f] == null) { el.appendChild(cell('goal-val goal-none', NO_VAL)); return; }
-      if (key !== 'calories') { el.appendChild(cell('goal-val', String(spec[f]))); return; }
+      if (key !== 'calories') {
+        el.appendChild(cell('goal-val', String(spec[f]), hasWeight ? perKgText(spec, f) : ''));   // "110" e "1,6 g/kg" por baixo
+        return;
+      }
       const abs = rg.calories ? rg.calories[f] : null;
       el.appendChild(abs != null
         ? cell('goal-val', String(abs), `(${signed(+spec[f])})`)
@@ -193,7 +208,7 @@ async function refreshTargets() {
     db
       ? db.from('daily_targets').select('calories,blocks_active,updated_at').eq('date', currentTargetsDate).maybeSingle()
       : { data: null },
-    fetchGoals(),
+    fetchGoals(currentTargetsDate),
   ]);
 
   if (gen !== refreshTargetsGen) return;
@@ -201,7 +216,7 @@ async function refreshTargets() {
   const row = (targetsResult && targetsResult.data) || null;
   currentGoals = goals;
   renderGoalPicker(goals);
-  renderGoalTable(activeGoal(goals), row ? +row.calories : null);
+  renderGoalTable(activeGoal(goals), row ? +row.calories : null, goals);
 
   document.getElementById('targets-loading').style.display = 'none';
   document.getElementById('targets-display').style.opacity = '1';

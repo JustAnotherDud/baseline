@@ -143,6 +143,19 @@ test('rangeBarScale sem range ou sem limites → null', () => {
   assert.equal(rangeBarScale({ min: null, max: null }, 'kcal'), null);
 });
 
+test('perKgText e perKgTipText: g/kg só dos campos por kg, com peso', () => {
+  const { perKgText, perKgTipText } = loadScript('js/nutrition.js');
+  const prot = { min: 110, ideal: 125, max: null, per_kg: { min: 1.6, ideal: 1.8 } };
+  assert.equal(perKgText(prot, 'min'), '1,6 g/kg');
+  assert.equal(perKgText(prot, 'max'), '');
+  assert.equal(perKgText({ min: 55 }, 'min'), '');
+  assert.equal(perKgTipText(prot, 69.4), 'mín 1,6 · ideal 1,8 g/kg × 69,4 kg');
+  assert.equal(perKgTipText({ min: 55, per_kg: { min: 0.8 } }, 69.4), 'mín 0,8 g/kg × 69,4 kg');
+  assert.equal(perKgTipText(prot, null), '');
+  assert.equal(perKgTipText({ min: 55 }, 69.4), '');
+  assert.equal(perKgTipText(undefined, 69.4), '');
+});
+
 test('rangeBarPos: proporção e clamp', () => {
   const s = rangeBarScale(R, 'kcal');
   assert.equal(rangeBarPos(2250, s), 0);

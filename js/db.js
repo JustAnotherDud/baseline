@@ -8,10 +8,14 @@ async function fetchTargetRow(dateStr) {
   return data || null;
 }
 
-// app_config.goals inteiro ({active, goals, ...}). Chave em falta ou erro: null (sem estados).
-async function fetchGoals() {
+// Objetivos inteiros ({active, goals, weight_kg, weight_source, ...}) para o dia refDate (default hoje): rpc
+// goals_resolved, com a proteína e a gordura em g/kg já em gramas para o peso desse dia. Se a rpc falhar, cai
+// no JSON bruto de app_config.goals (gramas de reserva, sem peso). Chave em falta ou erro: null (sem estados).
+async function fetchGoals(refDate) {
   if (!db) return null;
   try {
+    const res = await db.rpc('goals_resolved', { p_date: refDate || localDate() });
+    if (!res.error && res.data && typeof res.data === 'object') return res.data;
     const { data, error } = await db.from('app_config').select('value').eq('key', 'goals').maybeSingle();
     if (error || !data || !data.value || typeof data.value !== 'object') return null;
     return data.value;
@@ -34,7 +38,7 @@ async function loadToday() {
   const [{ data, error }, meals, goals, targetRow, week] = await Promise.all([
     db.from('diary').select('*, foods(label_check, label_check_note)').eq('date', currentDate).order('logged_at'),
     fetchMeals(currentDate),
-    fetchGoals(),
+    fetchGoals(currentDate),
     fetchTargetRow(currentDate),
     fetchKcalWeek(currentDate),
   ]);
@@ -42,7 +46,7 @@ async function loadToday() {
   if (gen !== loadTodayGen) return;
   currentMeals = meals || [];
   const baseline = targetRow && targetRow.calories > 0 ? +targetRow.calories : null;
-  renderToday(data || [], baseline, activeGoal(goals), week, targetRow && targetRow.blocks_active);
+  renderToday(data || [], baseline, activeGoal(goals), week, targetRow && targetRow.blocks_active, goals && goals.weight_kg);
 }
 
 async function fetchMeals(dateStr) {
@@ -147,12 +151,10 @@ async function getDayScores(year, month) {
   const ny   = month === 11 ? year + 1 : year;
   const to   = `${ny}-${String(nm + 1).padStart(2, '0')}-01`;
   try {
-    const [diaryRes, targetsRes, goals] = await Promise.all([
+    const [diaryRes, targetsRes] = await Promise.all([
       db.from('diary').select('date,calories,protein,carbs,fat').gte('date', from).lt('date', to),
       db.from('daily_targets').select('date,calories').gte('date', from).lt('date', to),
-      fetchGoals(),
     ]);
-    const goal = activeGoal(goals);
 
     // Aggregate diary client-side by date
     const diaryMap = new Map();
@@ -171,10 +173,13 @@ async function getDayScores(year, month) {
 
     // Score de cada dia com entradas: quantos de kcal/P/C/F dentro do objetivo ativo (kcal pelo
     // baseline desse dia). Sem baseline ou sem objetivo: neutro.
+    // Cada dia com o seu objetivo: os gramas de proteína e gordura seguem o peso dessa data (goals_resolved).
+    const dates = [...diaryMap.keys()].filter(d => targetsMap.has(d));
+    const goalByDate = new Map(await Promise.all(dates.map(async d => [d, activeGoal(await fetchGoals(d))])));
     const result = new Map();
     diaryMap.forEach((totals, date) => {
       const target = targetsMap.get(date);
-      const rg = target ? goalRanges(goal, target.calories) : null;
+      const rg = target ? goalRanges(goalByDate.get(date), target.calories) : null;
       if (!rg || !rg.calories) { result.set(date, 'neutral'); return; }
       let greens = 0;
       ['calories', 'protein', 'carbs', 'fat'].forEach(n => {

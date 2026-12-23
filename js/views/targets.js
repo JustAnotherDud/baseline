@@ -93,15 +93,19 @@ function renderGoalTable(goal, baseline, goals) {
 // Muda goals.active na BD: lê o value atual, troca só `active`, grava o objeto inteiro.
 async function onGoalChange(key) {
   if (!db) return;
+  await whileSaving(saveActiveGoal(key));
+  await refreshTargets();
+}
+
+async function saveActiveGoal(key) {
   const { data, error } = await db.from('app_config').select('value').eq('key', 'goals').maybeSingle();
   if (error || !data || !data.value || !data.value.goals || !data.value.goals[key]) {
     toast('Erro ao ler objetivos');
-    return refreshTargets();
+    return;
   }
   const value = { ...data.value, active: key };
   const { error: upErr } = await db.from('app_config').update({ value }).eq('key', 'goals');
   if (upErr) toast('Erro ao gravar objetivo');
-  await refreshTargets();
 }
 
 // Blocos da forma actual de blocks_active (plans/039 fase 3): `core_kcal` e

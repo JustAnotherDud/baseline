@@ -264,6 +264,16 @@ async function presetMealSelection() {
   populateMealSelect(sel, selectedMealId);
 }
 
+// Há alguma coisa por gravar no sheet de registo? 'saving', 'dirty' ou 'idle' (ver rollOpenSheet).
+// Só conta o modo à vista: os campos do outro podem ter restos de uma abertura anterior.
+function logSheetState() {
+  if (_savingDiary || _savingQuick) return 'saving';
+  if (document.getElementById('sheet-food').classList.contains('open')) return 'dirty';   // a criar um alimento por cima
+  const quick = document.getElementById('log-quick').style.display !== 'none';
+  const ids = quick ? ['q-name', 'q-kcal', 'q-fat', 'q-carb', 'q-fiber', 'q-prot'] : ['log-q'];
+  return selectedFood || ids.some(id => document.getElementById(id).value.trim()) ? 'dirty' : 'idle';
+}
+
 // ── SAVE DIARY HANDLER (DOM side of saveDiary) ───────────────────────────────
 
 let _savingDiary = false;

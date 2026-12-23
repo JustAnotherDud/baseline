@@ -9,7 +9,7 @@ function boot({ hash = '', hidden = false } = {}) {
   const listeners = {};
   const calls = [];
   const spy = name => (...a) => { calls.push(name); return Promise.resolve(); };
-  const el = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, textContent: '', value: '' });
+  const el = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, textContent: '', value: '' });
   const document = {
     hidden,
     documentElement: {},
@@ -26,6 +26,8 @@ function boot({ hash = '', hidden = false } = {}) {
     history: { replaceState() {}, pushState() {} },
     location: { hash, reload() {} },
     setDateLabel: spy('setDateLabel'),
+    _savingDiary: false, _savingQuick: false, _savingFood: false, _savingMealSheet: false,
+    fetch: async () => { throw new Error('offline'); },
   };
   const ctx = loadScript(['js/nutrition.js', 'js/views/targets.js', 'js/app.js'], extra);
   // os carregadores das vistas ficam espiões (as funções reais iam à BD)
@@ -123,7 +125,7 @@ test('mesmo dia civil: não mexe em nada', () => {
   assert.equal(vm.runInContext('currentDate', ctx), '2026-10-08');
 });
 
-test('avançar o dia só acontece depois dos guardas (sheet aberto: espera pelo próximo refresh)', () => {
+test('meia-noite com outro sheet aberto (edição, alimento, calendário): o dia espera que se feche', () => {
   const { ctx, listeners, document } = boot({ hash: '#today' });
   vm.runInContext("appToday = '2026-10-08'; currentDate = '2026-10-08'", ctx);
   ctx.lisbonDate = () => '2026-10-09';

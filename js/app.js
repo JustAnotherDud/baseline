@@ -157,6 +157,7 @@ let lastAutoRefresh = 0;
 
 // Dia civil (Lisboa) em que a app esteve "hoje" pela última vez. Se a app fica aberta de um dia para o outro,
 // quem estava em "hoje" avança para o novo hoje; quem estava de propósito noutro dia (passado ou futuro) fica.
+// Com um sheet aberto espera, menos no registo e em "+ Refeição" (rollOpenSheet).
 let appToday = lisbonDate();
 function advanceDayIfRolled(now = lisbonDate()) {
   if (now === appToday) return;
@@ -166,18 +167,91 @@ function advanceDayIfRolled(now = lisbonDate()) {
   if (currentTargetsDate === prev) { currentTargetsDate = now; updateTargetsDateLabel(); }
 }
 
+// Mudou o dia com o Diário em "hoje" e um sheet que grava em currentDate aberto: o registo (fica aberto
+// depois de cada Guardar) ou "+ Refeição". Sem isto, o pequeno-almoço ia para ontem sem aviso.
+//   nada por gravar: fecha; o refresh avança o dia a seguir.
+//   algo por gravar: não se perde nem fica em ontem. O sheet continua, passa para hoje numa refeição nova
+//     (a escolhida é de ontem e a BD recusa-a noutro dia) e um toast diz a data.
+//   a gravar: a linha já saiu com a data do toque em Guardar; trata-se no refresh seguinte.
+// A edição grava pelo id, o alimento não tem data e os outros sheets só leem: esperam que se fechem.
+function rollOpenSheet(today) {
+  const isOpen = el => !!el && el.classList.contains('open');
+  const log = document.getElementById('sheet-log'), meal = document.getElementById('meal-edit-overlay');
+  const moved = () => {
+    advanceDayIfRolled(today);
+    toast(`Mudou o dia: isto fica em ${histDdMm(today)}`, 6000);
+  };
+  if (isOpen(log)) {
+    const state = logSheetState();
+    if (state === 'saving') return;
+    if (state === 'idle') { closeSheet(log); return; }
+    moved();
+    const sel = document.getElementById('sheet-meal-select');
+    currentMeals = [];
+    selectedMealId = 'new';
+    populateMealSelect(sel, 'new');
+    loadToday().then(() => populateMealSelect(sel, selectedMealId));   // junta as refeições de hoje, se já houver
+  } else if (isOpen(meal) && meal.dataset.create && !_savingMealSheet) {
+    if (!document.getElementById('meal-edit-name').value.trim()) { closeSheet(meal); return; }
+    moved();
+    document.getElementById('meal-edit-time').value = fmtHM(new Date().toISOString());   // a hora era a de ontem
+    loadToday();
+  }
+}
+
+const appVisible = () => !!db && !document.hidden && document.getElementById('app').style.display !== 'none';
+
 function refreshCurrentView() {
-  if (!db || document.hidden || document.getElementById('app').style.display === 'none') return;
+  if (!appVisible()) return;
+  const today = lisbonDate();
+  const rolled = today !== appToday;
+  if (rolled && currentDate === appToday) rollOpenSheet(today);
   if (document.querySelector('.sheet-overlay.open')) return;
   const now = Date.now();
-  if (now - lastAutoRefresh < 15000) return;
+  if (!rolled && now - lastAutoRefresh < 15000) return;
   lastAutoRefresh = now;
-  advanceDayIfRolled();
+  advanceDayIfRolled(today);
   loadView(location.hash.replace('#', '') || 'today');
 }
 
-document.addEventListener('visibilitychange', refreshCurrentView);
-window.addEventListener('focus', refreshCurrentView);
+// ── Versão nova depois de um deploy ──────────────────────────────────────────
+// Sem service worker, a app em memória corre o código antigo durante dias. Ao voltar à app, se mudou o dia
+// ou passaram 6 h, lê o ?v= do index.html publicado e recarrega se for outro. As versões são texto opaco.
+const VERSION_CHECK_MS = 6 * 3600 * 1000;
+let versionDay = lisbonDate(), versionAt = Date.now();   // a página acabou de carregar: conta como verificada
+
+function canReload() {
+  return appVisible() && !document.querySelector('.sheet-overlay.open')
+    && !savesInFlight && !_savingDiary && !_savingQuick && !_savingFood && !_savingMealSheet;
+}
+
+async function checkVersion() {
+  const today = lisbonDate();
+  if (!canReload() || (today === versionDay && Date.now() - versionAt < VERSION_CHECK_MS)) return;
+  versionDay = today; versionAt = Date.now();
+  const retry = () => { versionAt = 0; };   // não conta como verificada: tenta no próximo regresso
+  let next;
+  try {
+    const res = await fetch('index.html', { cache: 'no-store' });
+    if (!res.ok) { retry(); return; }
+    next = (/js\/config\.js\?v=([^"'\s]+)/.exec(await res.text()) || [])[1];
+  } catch { retry(); return; }              // sem rede (ex.: Wi-Fi ainda a ligar ao desbloquear): silêncio
+  if (!next) { retry(); return; }           // não é a nossa página (portal de Wi-Fi)
+  if (next === APP_VERSION) return;
+  if (!canReload()) { retry(); return; }    // abriu um sheet ou começou a gravar durante o pedido
+  // Uma recarga por versão: se o CDN ainda der a antiga, não entra em ciclo. Sem sessionStorage, não recarrega.
+  try {
+    if (sessionStorage.getItem('nt_reloaded_for') === next) return;
+    sessionStorage.setItem('nt_reloaded_for', next);
+  } catch { return; }
+  location.reload();
+}
+
+// Primeiro o refresh: pode fechar o sheet de registo esquecido, que travava a recarga.
+function onReturn() { refreshCurrentView(); checkVersion(); }
+
+document.addEventListener('visibilitychange', onReturn);
+window.addEventListener('focus', onReturn);
 setInterval(refreshCurrentView, 60000);
 
 init();

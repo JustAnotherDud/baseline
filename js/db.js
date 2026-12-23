@@ -135,7 +135,7 @@ async function saveEditEntry() {
   }
 
   // select: um update de uma linha já apagada (SQL, MCP) não dá erro, devolve zero linhas.
-  const { data, error } = await db.from('diary').update(patch).eq('id', editingEntry.id).select('id');
+  const { data, error } = await whileSaving(db.from('diary').update(patch).eq('id', editingEntry.id).select('id'));
   if (error) { toast('Erro ao guardar'); return; }
   toast(data && !data.length ? 'Este registo já não existe' : 'Atualizado');
   closeEditEntry();
@@ -146,7 +146,7 @@ async function saveEditEntry() {
 async function delEntryFromEdit() {
   if (!editingEntry) return;
   if (!confirm('Eliminar este registo?')) return;
-  const { error } = await db.from('diary').delete().eq('id', editingEntry.id);
+  const { error } = await whileSaving(db.from('diary').delete().eq('id', editingEntry.id));
   if (error) { toast('Erro ao eliminar'); return; }
   toast('Eliminado');
   closeEditEntry();
@@ -205,10 +205,7 @@ async function getDayScores(year, month) {
 
 async function moveEntryToMeal(entryId, newMealId) {
   if (!db) return false;
-  const { error } = await db
-    .from('diary')
-    .update({ meal_id: newMealId })
-    .eq('id', entryId);
+  const { error } = await whileSaving(db.from('diary').update({ meal_id: newMealId }).eq('id', entryId));
   if (error) { toast('Erro ao mover entrada'); return false; }
   return true;
 }

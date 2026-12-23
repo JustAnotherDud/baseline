@@ -22,5 +22,12 @@ const NUTRIENTS = ['calories', 'protein', 'carbs', 'fat', 'saturated_fat', 'suga
 // { calories: fn('calories'), ... } pela ordem de NUTRIENTS.
 const mapNutrients = fn => Object.fromEntries(NUTRIENTS.map(k => [k, fn(k)]));
 
-const APP_VERSION = '20261223';
+// Escritas em curso: a verificação de versão não recarrega a página a meio de uma.
+let savesInFlight = 0;
+async function whileSaving(p) {
+  savesInFlight++;
+  try { return await p; } finally { savesInFlight--; }
+}
+
+const APP_VERSION = '20261223b';
 

@@ -658,7 +658,7 @@ function openMoveMealSheet(entryId, currentMealId) {
     if (!isCurrent) {
       row.addEventListener('click', async () => {
         overlay.classList.remove('open');
-        const target = id === 'new' ? await createMeal(currentDate) : id;
+        const target = id === 'new' ? await whileSaving(createMeal(currentDate)) : id;
         if (target == null) return;
         const ok = await moveEntryToMeal(entryId, target);
         if (ok) { toast('Movido'); closeEditEntry(); loadToday(); }
@@ -690,6 +690,7 @@ function openMealSheet(mealId) {
   });
   const m = mealId == null ? null : currentMeals.find(x => x.id === mealId);
   if (mealId != null && !m) return;
+  overlay.dataset.create = m ? '' : '1';   // ver rollOpenSheet: criar grava em currentDate, editar grava pelo id
   const isToday = currentDate === localDate();
   document.getElementById('meal-edit-title').textContent = m ? mealLabel(m).toUpperCase() : 'NOVA REFEIÇÃO';
   document.getElementById('meal-edit-name').value = m && m.name ? m.name : '';
@@ -735,7 +736,7 @@ async function saveMealSheet(mealId) {
 }
 
 async function deleteEmptyMeal(mealId) {
-  const { error } = await db.from('meals').delete().eq('id', mealId);
+  const { error } = await whileSaving(db.from('meals').delete().eq('id', mealId));
   if (error) { toast('Só se elimina uma refeição vazia'); return; }
   document.getElementById('meal-edit-overlay').classList.remove('open');
   toast('Refeição eliminada');

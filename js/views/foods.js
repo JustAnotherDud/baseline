@@ -238,7 +238,7 @@ async function saveFood() {
 
 async function deleteFood() {
   if (!confirm('Eliminar este alimento?')) return;
-  const {error}=await db.from('foods').delete().eq('id',editingFoodId);
+  const {error}=await whileSaving(db.from('foods').delete().eq('id',editingFoodId));
   if (error) { toast('Erro ao eliminar'); return; }
   toast('Eliminado'); closeAddFood(); loadFoods();
 }

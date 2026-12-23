@@ -28,10 +28,17 @@ Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui
 - `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, os textos dos tooltips do Diário (`weekTipText`, `kcalBarTipText`, `baselineTipText`), a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
 - `js/db.js`: queries do diário (`fetchKcalWeek`, `fetchTargetRow`), scores do date picker.
 - `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `closeSheet` (toque fora e Voltar limpam o estado do sheet), gramas (`parseGramsExpr`, `gramsSoFar`, `addPortion`: expressões, vírgula ou ponto decimal; o que não se percebe por inteiro é inválido).
-- `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático (ao voltar à app e a cada 60 s recarrega a vista atual, sem pisar um sheet aberto (só o sheet aberto o trava); se a app passou a meia-noite de Lisboa, o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje, e quem estava num dia passado ou futuro fica).
+- `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático e verificação de versão (ver "Refresh, mudança de dia e versão").
 - `js/views/`: `diary`, `log` (sheet de registo), `foods`, `targets`, `stats`, `history` (Histórico), `body` (Forma).
 
 Views: Diário, Comida, Forma e Mais (Manutenção, Histórico, Estatísticas, Definições).
+
+## Refresh, mudança de dia e versão
+
+- Ao voltar à app (`visibilitychange`, `focus`) e a cada 60 s recarrega a vista atual. Só um sheet aberto o trava.
+- Passou a meia-noite de Lisboa: o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje; quem estava num dia passado ou futuro fica.
+- Registo (ou "+ Refeição") aberto na mudança de dia, com o Diário em "hoje" (`rollOpenSheet`): sem nada escrito nem escolhido, fecha e o dia avança. Com algo por gravar, fica aberto, passa para hoje numa refeição nova e avisa ("Mudou o dia: isto fica em 24/12"). Os outros sheets não gravam pela data: o dia espera que se fechem.
+- Versão (`checkVersion`): ao voltar à app, se mudou o dia ou passaram 6 h, lê o `?v=` de `js/config.js` no `index.html` publicado e recarrega se for diferente de `APP_VERSION`. Nunca com um sheet aberto ou uma escrita em curso (`whileSaving` e as flags `_saving*`), no máximo uma vez por versão (`sessionStorage`), sem aviso se falhar a rede.
 
 ## Schema Supabase
 

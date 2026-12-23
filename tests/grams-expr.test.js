@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { loadScript } = require('./_load.js');
 
 // ui.js precisa de alguns stubs de DOM no topo — já cobertos pelo loadScript
-const { parseGramsExpr } = loadScript('js/ui.js', {
+const { parseGramsExpr, gramsSoFar, addPortion } = loadScript('js/ui.js', {
   document: { documentElement: {}, getElementById: () => null, querySelectorAll: () => [] },
   history: { pushState: () => {} },
   location: { hash: '' },
@@ -34,10 +34,31 @@ test("undefined → null", () => assert.equal(parseGramsExpr(undefined), null));
 // passar '0' como string.
 test("0 → null (!raw apanha o falsy 0)", () => assert.equal(parseGramsExpr(0), null));
 
-// ── strings com caracteres não-numéricos (fallback parseFloat) ───────────────
-test("'abc' → null (regex falha, parseFloat('abc') é NaN)", () => assert.equal(parseGramsExpr('abc'), null));
+// ── vírgula decimal (teclado pt-PT) e "g" final ─────────────────────────────
+test("'150,5' → 150.5", () => assert.equal(parseGramsExpr('150,5'), 150.5));
+test("'120,5+85' → 205.5 (dava 120)", () => assert.equal(parseGramsExpr('120,5+85'), 205.5));
+test("'0,5*200' → 100", () => assert.equal(parseGramsExpr('0,5*200'), 100));
+test("'10g' → 10", () => assert.equal(parseGramsExpr('10g'), 10));
+test("'120+85 g' → 205 (dava 120)", () => assert.equal(parseGramsExpr('120+85 g'), 205));
 
-// Comportamento actual: quando a regex falha, parseFloat aceita prefixo numérico.
-// Não é um bug intencional — apenas documento o que o código faz hoje.
-test("'10g' → 10 (regex falha, parseFloat lê prefixo numérico)", () => assert.equal(parseGramsExpr('10g'), 10));
-test("'1e3' → 1000 (regex falha, parseFloat resolve notação científica)", () => assert.equal(parseGramsExpr('1e3'), 1000));
+// ── o que não se percebe por inteiro é inválido, nunca só o princípio ────────
+test("'abc' → null", () => assert.equal(parseGramsExpr('abc'), null));
+test("'1.000,5' → null", () => assert.equal(parseGramsExpr('1.000,5'), null));
+test("'3×25' → null (dava 3)", () => assert.equal(parseGramsExpr('3×25'), null));
+test("'100+' → null (operador pendente não se grava)", () => assert.equal(parseGramsExpr('100+'), null));
+test("'1e3' → 1000", () => assert.equal(parseGramsExpr('1e3'), 1000));
+
+// ── pré-visualização e "+ porção" ────────────────────────────────────────────
+test('gramsSoFar: valor da expressão; ignora o operador pendente; 0 se vazio', () => {
+  assert.equal(gramsSoFar('100+50'), 150);
+  assert.equal(gramsSoFar('100+'), 100);
+  assert.equal(gramsSoFar('12,5'), 12.5);
+  assert.equal(gramsSoFar(''), 0);
+});
+test('addPortion: soma à expressão inteira, não ao primeiro número', () => {
+  assert.equal(addPortion('100+50', 30), 180);      // dava 130
+  assert.equal(addPortion('12,5', 30), 42.5);       // dava 42
+  assert.equal(addPortion('100+', 30), 130);
+  assert.equal(addPortion('', 28.125), 28.125);
+  assert.equal(addPortion('0.1', 0.2), 0.3);
+});

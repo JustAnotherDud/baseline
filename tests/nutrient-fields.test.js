@@ -1,66 +1,13 @@
-// Os 8 sítios que copiam ou escalam os 7 nutrientes de um registo.
+// Os sítios que copiam ou escalam os 7 nutrientes de um registo.
 // Fixam os valores escritos na BD (ou passados adiante) antes de os juntar.
 const vm = require('node:vm');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScript } = require('./_load.js');
+const { fakeDocument, fakeDb } = require('./_fakes.js');
 
 // Objectos do sandbox vêm de outro realm: comparar como JSON.
 const plain = x => JSON.parse(JSON.stringify(x));
-
-// DOM mínimo: qualquer id existe; cada elemento aceita o que o código lhe faz.
-function fakeElement() {
-  const classes = new Set();
-  const el = {
-    value: '', textContent: '', innerHTML: '', style: {}, dataset: {},
-    classList: {
-      add: c => classes.add(c), remove: c => classes.delete(c),
-      contains: c => classes.has(c), toggle: (c, on) => (on ?? !classes.has(c)) ? classes.add(c) : classes.delete(c),
-    },
-    appendChild() {}, after() {}, addEventListener() {}, setAttribute() {}, focus() {}, select() {},
-    querySelector: () => fakeElement(), querySelectorAll: () => [],
-    closest: () => fakeElement(),
-  };
-  return el;
-}
-function fakeDocument() {
-  const els = {};
-  return {
-    els,
-    documentElement: {},
-    body: { appendChild() {} },
-    getElementById: id => (els[id] ??= fakeElement()),
-    createElement: () => fakeElement(),
-    querySelector: () => null,
-    querySelectorAll: () => [],
-  };
-}
-
-// Supabase falso: regista cada query; responses[table](q) dá a resposta.
-function fakeDb(responses = {}, rpcs = {}) {
-  const calls = [];
-  const db = {
-    rpc(name, args) {
-      calls.push({ rpc: name, args });
-      return Promise.resolve(rpcs[name]?.(args) ?? { data: null, error: null });
-    },
-    from(table) {
-      const q = { table, op: 'select', payload: null, eq: [] };
-      calls.push(q);
-      const chain = {
-        insert(p) { q.op = 'insert'; q.payload = p; return chain; },
-        update(p) { q.op = 'update'; q.payload = p; return chain; },
-        delete() { q.op = 'delete'; return chain; },
-        select() { return chain; }, order() { return chain; }, in() { return chain; },
-        single() { return chain; }, maybeSingle() { return chain; },
-        eq(k, v) { q.eq.push([k, v]); return chain; },
-        then(ok, ko) { return Promise.resolve(responses[table]?.(q) ?? { data: null, error: null }).then(ok, ko); },
-      };
-      return chain;
-    },
-  };
-  return { db, calls };
-}
 
 function load(files, extra = {}) {
   const document = fakeDocument();
@@ -121,6 +68,14 @@ test('3. saveEditEntry (com gramas): escala o snapshot pelo factor, 3 casas (edi
     table: 'diary', op: 'update', eq: [['id', 9]],
     payload: { grams: 150, calories: 225, protein: 15.225, carbs: 0, fat: 7.5, saturated_fat: 2.25, sugar: 0.75, fiber: 1.5, has_tara: false },
   });
+});
+
+test('3b. saveEditEntry: linha apagada entretanto (0 linhas) não diz "Atualizado"', async () => {
+  const { db } = fakeDb({ diary: () => ({ data: [], error: null }) });
+  const { ctx, document, toasts } = load(['js/nutrition.js', 'js/ui.js', 'js/db.js'], { db, editingEntry: { id: 9, grams: 100, calories: 1 } });
+  document.getElementById('edit-grams').value = '50';
+  await ctx.saveEditEntry();
+  assert.deepEqual(toasts, ['Este registo já não existe']);
 });
 
 // ── Refeições dinâmicas ──────────────────────────────────────────────────────

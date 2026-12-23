@@ -75,6 +75,15 @@ test('não pisa uma edição em curso (sheet aberto)', () => {
   assert.deepEqual(calls, []);
 });
 
+test('sheet fechado com selectedFood/editingEntry por limpar não pára o refresh nem a mudança de dia', () => {
+  const { ctx, calls, listeners } = boot({ hash: '#today' });
+  vm.runInContext("selectedFood = { id: 1 }; editingEntry = { id: 2 }; appToday = '2026-10-08'; currentDate = '2026-10-08'", ctx);
+  ctx.lisbonDate = () => '2026-10-09';
+  listeners['document:visibilitychange']();
+  assert.deepEqual(calls, ['setDateLabel', 'loadToday']);
+  assert.equal(vm.runInContext('currentDate', ctx), '2026-10-09');
+});
+
 // ── mudança de dia (meia-noite, Europe/Lisbon) ───────────────────────────────
 
 test('lisbonDate: dia civil de Lisboa, com hora de verão e de inverno', () => {

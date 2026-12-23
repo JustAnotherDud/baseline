@@ -27,8 +27,8 @@ Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui
 - `js/config.js`: `localDate()` e `APP_VERSION`.
 - `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, os textos dos tooltips do Diário (`weekTipText`, `kcalBarTipText`, `baselineTipText`), a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
 - `js/db.js`: queries do diário (`fetchKcalWeek`, `fetchTargetRow`), scores do date picker.
-- `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `parseGramsExpr`.
-- `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático (ao voltar à app e a cada 60 s recarrega a vista atual, sem pisar um sheet aberto; se a app passou a meia-noite de Lisboa, o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje, e quem estava num dia passado ou futuro fica).
+- `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `closeSheet` (toque fora e Voltar limpam o estado do sheet), gramas (`parseGramsExpr`, `gramsSoFar`, `addPortion`: expressões, vírgula ou ponto decimal; o que não se percebe por inteiro é inválido).
+- `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático (ao voltar à app e a cada 60 s recarrega a vista atual, sem pisar um sheet aberto (só o sheet aberto o trava); se a app passou a meia-noite de Lisboa, o Diário e a Manutenção que estavam em "hoje" avançam para o novo hoje, e quem estava num dia passado ou futuro fica).
 - `js/views/`: `diary`, `log` (sheet de registo), `foods`, `targets`, `stats`, `history` (Histórico), `body` (Forma).
 
 Views: Diário, Comida, Forma e Mais (Manutenção, Histórico, Estatísticas, Definições).
@@ -42,10 +42,6 @@ Views: Diário, Comida, Forma e Mais (Manutenção, Histórico, Estatísticas, D
 - `app_config`: `maintenance_baseline_start` (2026-09-16: desde aí o target é manutenção pura e o delta é comparável); `goals` (jsonb, valores editados na BD: `{"active":"perder_gordura","reviewed_at":…,"goals":{"<chave>":{"label","description","calories":{"relative_to":"baseline","min":-500,"ideal":-300,"max":-100,"why","daily_floor":-600,"floor_why"},"protein":{"min","ideal","max","why"},"fat":…,"carbs":…,"fiber":…}}}`; kcal em delta sobre `daily_targets.calories`, macros em gramas; `max: null` = sem teto; a página Manutenção só troca `active`; sem a chave a app não mostra estados).
 - RPC `kcal_week(p_ref)`: média de 7 dias das kcal (ver "Kcal: média de 7 dias"). Fonte única da PWA e do MCP `sync_hub_nutrition_summary`.
 - `body_comp`: `date`, `weight_kg`, `body_fat_pct`, `muscle_mass_kg`, `bone_mass_kg`, `water_pct`. Preenchida pela sincronização do Garmin.
-
-## Pesquisa de alimentos
-
-Registo (PWA) e MCP `sync_hub_foods_search` chamam o RPC `foods_search(p_query, p_limit)`. Vírgula separa termos (OU); casa no nome ou na marca. Ordem: match no nome, depois só na marca; em cada grupo, entradas do diário com esse `food_id` nos últimos 60 dias (Europe/Lisbon), depois nome. Nunca consumidos ficam no fim do grupo. A página Alimentos filtra no cliente (nome ou marca, vírgula = OU) e ordena pelos chips.
 
 ## Refeições (diário)
 
@@ -65,6 +61,8 @@ Os preços, os custos e as promoções saíram do Baseline (plano 041 do sync_hu
 
 - Alimentos, pesquisa: `,` = ou, `&` = e, `!` nega (nome e marca). Ex.: `continente&!light` (`foodMatchesQuery` em `nutrition.js`). O contador mostra "N de M" com filtro activo. Título, separadores, pesquisa, chips e uma linha de ajuda (ordem activa + filtro em palavras) ficam pinados no topo; `describeFoodQuery` e `foodsHelpLines`.
 - Estatísticas, aderência calórica: tocar num ponto abre um tooltip "dd/mm · N%" (toque noutro ponto troca; tocar fora, no mesmo ponto, Esc ou scroll fecha); o `title` fica para desktop. `adherenceDotText` e `tipLeft` em `nutrition.js`.
+- Estatísticas, streak: dias seguidos com registo até ontem, de `v_day_totals` (uma linha por dia; pelo `diary` podia bater no teto de 1000 linhas do PostgREST).
+
 ## Kcal: média de 7 dias
 
 No Diário as kcal não têm estado por dia. `kcal_week(p_ref)` (SQL, migrações 055 e 056) devolve `avg_delta` (média de `delta_kcal` = kcal − baseline), `n_days`, `status` (`below`/`in`/`above` face a `calories.min`/`max` do objetivo ativo), `diff` e a banda. Janela: os 7 dias antes de `p_ref` (nunca hoje; `p_ref` é limitado a hoje), só dias com diário. Com 1 ou mais dias há média e `n_days`; `status` e `diff` só com 3 ou mais (null abaixo disso: a média sai sem cor). O Diário mostra o delta médio, o estado e os dias na média, com a barra das kcal a mostrar a média.
@@ -99,4 +97,4 @@ node contrast-check.js   # gate WCAG AA dos tokens de cor
 
 Activar o hook uma vez por clone: `git config core.hooksPath githooks`.
 
-Novo loader async: guard de geração (`const gen = ++loadXGen; ... if (gen !== loadXGen) return;`). Novo sheet: `ensureSheet()` e `pushSheetState()` ao abrir, para o botão Voltar do Android o fechar.
+Novo loader async: guard de geração (`const gen = ++loadXGen; ... if (gen !== loadXGen) return;`) e erro à vista (uma leitura falhada não é "sem dados"). Ao gravar, fechar a linha (`date`, alimento, gramas) antes do primeiro `await`. Novo sheet: `ensureSheet()` e `pushSheetState()` ao abrir, para o botão Voltar do Android o fechar.

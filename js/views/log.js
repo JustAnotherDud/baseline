@@ -26,11 +26,14 @@ function searchDBDebounced() {
   _searchDebT = setTimeout(searchDB, 300);
 }
 
+let searchGen = 0;
 async function searchDB() {
+  const gen = ++searchGen;
   const q = document.getElementById('log-q').value.trim().toLowerCase();
   const res = document.getElementById('log-results');
   if (q.length<1) { res.innerHTML='<div class="loading">Começa a escrever para pesquisar</div>'; return; }
   const { data, error } = await db.rpc('foods_search', { p_query: q, p_limit: 25 });
+  if (gen !== searchGen) return;
   if (error) {
     console.error('searchDB error:', error.message);
     res.innerHTML = '';
@@ -122,7 +125,7 @@ function toggleFoodGroup(name, items, wrapper) {
       const item = document.createElement('div');
       item.className = 'food-brand-item';
       item.innerHTML = `
-        <span class="food-brand-name">${food.brand ? escHtml(food.brand) : 'Genérico'}</span>
+        <span class="food-brand-name">${food.brand ? escHtml(food.brand) : 'Genérico'}${labelFlagHtml(food)}</span>
         <span class="food-brand-kcal">${Math.round(food.calories_per_100g)} kcal</span>
       `;
       item.onclick = () => pickFood(food.id);
@@ -133,9 +136,12 @@ function toggleFoodGroup(name, items, wrapper) {
   }
 }
 
+let pickFoodGen = 0;
 async function pickFood(id) {
+  const gen = ++pickFoodGen;
   const {data} = await db.from('foods').select('*').eq('id',id).single();
-  if (!data) return;
+  if (gen !== pickFoodGen) return;
+  if (!data) { toast('Erro ao abrir o alimento'); return; }
   selectedFood=data;
   document.getElementById('log-stage-search').classList.remove('active');
   document.getElementById('log-stage-grams').classList.add('active');
@@ -152,8 +158,8 @@ async function pickFood(id) {
       doseBtn.textContent = `+ porção (${numPt(serving)} g)`;
       doseBtn.style.display = '';
       doseBtn.onclick = () => {
-        const current = parseFloat(document.getElementById('log-grams').value) || 0;
-        document.getElementById('log-grams').value = current + serving;
+        const input = document.getElementById('log-grams');
+        input.value = addPortion(input.value, serving);
         updatePreview();
       };
     } else {
@@ -170,7 +176,7 @@ async function pickFood(id) {
 
 function updatePreview() {
   if (!selectedFood) return;
-  const g = parseFloat(document.getElementById('log-grams').value)||0;
+  const g = gramsSoFar(document.getElementById('log-grams').value);
   const c = v=>Math.round((parseFloat(v)||0)/100*g);
   document.getElementById('prev-kcal').textContent  = c(selectedFood.calories_per_100g);
   document.getElementById('prev-fat').textContent   = c(selectedFood.fat_per_100g);
@@ -200,16 +206,18 @@ async function saveQuick() {
   try {
     const name = document.getElementById('q-name').value.trim();
     if (!name) { toast('Indica o nome'); return; }
-    const mealId = await resolveMealId();
-    if (mealId == null) return;
-    const {error} = await db.from('diary').insert({
-      date:currentDate, meal_id:mealId, food_name:name, grams:null,
+    // Linha fechada antes de criar a refeição, como em saveDiary.
+    const row = {
+      date:currentDate, food_name:name, grams:null,
       calories: parseFloat(document.getElementById('q-kcal').value)||0,
       fat:      parseFloat(document.getElementById('q-fat').value)||0,
       carbs:    parseFloat(document.getElementById('q-carb').value)||0,
       fiber:    parseFloat(document.getElementById('q-fiber').value)||0,
       protein:  parseFloat(document.getElementById('q-prot').value)||0,
-    });
+    };
+    const mealId = await resolveMealId();
+    if (mealId == null) return;
+    const {error} = await db.from('diary').insert({ ...row, meal_id:mealId });
     if (error) { toast('Erro ao guardar'); return; }
     toast('Registado'); closeLog(); clearQuick(); go('today');
   } finally {

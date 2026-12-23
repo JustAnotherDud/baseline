@@ -11,7 +11,6 @@
   --accent: #4ade80;
   --accent-ink: #0a0a0a;
   --accent-a06: rgba(74,222,128,0.06);
-  --accent-a08: rgba(74,222,128,0.08);
   --accent-a12: rgba(74,222,128,0.12);
   --accent-a28: rgba(74,222,128,0.28);
   --text: #f0f0f0;
@@ -165,9 +164,6 @@ body {
 .meal-section { border-radius: 12px; overflow: hidden; margin: 8px 12px; border: 1px solid var(--border); }
 .meal-header { display: flex; align-items: stretch; border-top: 1px solid var(--surface3); }
 .meal-header-left { flex: 1; min-width: 0; padding: 8px 2px 8px 12px; background: var(--surface2); min-height: 52px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
-/* Toggle de recolher/expandir refeição (chevron). */
-/* Alvo de toque ≥44×44 (uso a uma mão) sem mudar o visual de 28px. */
-/* Chevron base aponta ▼ (expandir); refeição aberta roda para ▲ (recolher). */
 /* Expand/collapse animado por grid-template-rows (não por height). */
 .meal-entries { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s var(--ease-out-quart); }
 .meal-entries-inner { overflow: hidden; min-height: 0; }
@@ -624,7 +620,6 @@ input[type="number"] { font-family: var(--mono); }
 .goal-sub { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--text3); }
 .goal-weight { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 12px; }
 .goal-why { grid-column: 1 / -1; font-size: 13px; color: var(--text2); line-height: 1.4; padding: 6px 0 12px; }
-.t-row { flex-wrap: wrap; }
 .block-chip { padding: 4px 10px; border-radius: 20px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
 
 /* ── Stats view ─────────────────────────────────────────────────────────── */
@@ -653,32 +648,6 @@ input[type="number"] { font-family: var(--mono); }
 .stats-top-rank { font-family: var(--mono); font-size: 11px; color: var(--text3); width: 16px; text-align: center; flex-shrink: 0; }
 .stats-top-name { flex: 1; font-size: 14px; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stats-top-meta { font-family: var(--mono); font-size: 12px; color: var(--text3); flex-shrink: 0; }
-
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surface3);
-  outline: none;
-  padding: 0;
-  border: none;
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-}
-input[type="range"]::-moz-range-thumb {
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-  border: none;
-}
 
 /* ── QTY / PORÇÃO / TARA compact layout ── */
 .qty-section { display: flex; flex-direction: column; }

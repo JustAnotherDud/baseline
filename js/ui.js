@@ -64,15 +64,23 @@ function ensureSheet(id, { header = '', body = '', sheetStyle = '', zIndex, onCr
   return overlay;
 }
 
-function overlayClose(e, id) { if(e.target.id===id) document.getElementById(id).classList.remove('open'); }
+// Fecha um sheet pelo caminho dele, para limpar o estado (selectedFood, editingEntry, editingFoodId).
+// Usado pelo toque fora e pelo botão Voltar.
+function closeSheet(overlay) {
+  if (overlay.id === 'sheet-log') closeLog();
+  else if (overlay.id === 'sheet-food') closeAddFood();
+  else if (overlay.id === 'sheet-edit') closeEditEntry();
+  else overlay.classList.remove('open');
+}
+
+function overlayClose(e, id) { if (e.target.id === id) closeSheet(e.target); }
 
 // ── MEAL SELECTORS (gerados a partir de currentMeals) ──────────────────────────
-// Popula um <select> com as refeições do dia (+ "Nova refeição"; no topo com newFirst).
-function populateMealSelect(selectEl, selectedId, newFirst = false) {
+// Popula um <select> com as refeições do dia, mais "Nova refeição" no fim.
+function populateMealSelect(selectEl, selectedId) {
   if (!selectEl) return;
   const opts = currentMeals.map(m => `<option value="${m.id}">${escHtml(mealOptionText(m))}</option>`);
-  const nw = '<option value="new">+ Nova refeição</option>';
-  selectEl.innerHTML = (newFirst ? [nw, ...opts] : [...opts, nw]).join('');
+  selectEl.innerHTML = opts.join('') + '<option value="new">+ Nova refeição</option>';
   selectEl.value = String(selectedId);
   if (selectEl.value !== String(selectedId)) selectEl.value = 'new';
 }
@@ -134,16 +142,23 @@ function closeAddFood() {
   fromLogContext = false;
 }
 
+let openEditGen = 0;
 async function openEditEntry(id) {
-  pushSheetState();
   if (!db) return;
+  const gen = ++openEditGen;
   const { data, error } = await db.from('diary').select('*').eq('id', id).single();
-  if (error || !data) return;
+  if (gen !== openEditGen) return;
+  if (error || !data) { toast('Erro ao abrir o registo'); return; }
+  const isQuick = !data.grams && data.grams !== 0;
+  // Todos os pedidos antes de tocar no sheet: tocar em duas entradas seguidas não pode misturar as duas.
+  const { data: food } = data.food_id && !isQuick
+    ? await db.from('foods').select('serving_size_g').eq('id', data.food_id).single() : { data: null };
+  if (gen !== openEditGen) return;
+  pushSheetState();
   editingEntry = data;
+  editingEntry._serving_size_g = (food && food.serving_size_g) || null;
 
   setEditTaraUI(!!data.has_tara);
-
-  const isQuick = !data.grams && data.grams !== 0;
 
   const card = document.getElementById('edit-food-card');
   card.innerHTML = '<div class="food-card-name"></div><div class="food-card-sub"></div>';
@@ -206,23 +221,15 @@ async function openEditEntry(id) {
     portionBtn.onclick = null;
     document.getElementById('edit-dose-info').textContent = '';
 
-    if (data.food_id) {
-      const { data: food } = await db.from('foods').select('serving_size_g').eq('id', data.food_id).single();
-      if (food && food.serving_size_g) {
-        editingEntry._serving_size_g = food.serving_size_g;
-        portionBtn.textContent = `+ porção (${numPt(food.serving_size_g)} g)`;
-        portionBtn.style.display = '';
-        portionBtn.onclick = () => {
-          const input = document.getElementById('edit-grams');
-          const current = parseFloat(input.value) || 0;
-          input.value = current + food.serving_size_g;
-          updateEditPreview();
-        };
-      } else {
-        editingEntry._serving_size_g = null;
-      }
-    } else {
-      editingEntry._serving_size_g = null;
+    const serving = editingEntry._serving_size_g;
+    if (serving) {
+      portionBtn.textContent = `+ porção (${numPt(serving)} g)`;
+      portionBtn.style.display = '';
+      portionBtn.onclick = () => {
+        const input = document.getElementById('edit-grams');
+        input.value = addPortion(input.value, serving);
+        updateEditPreview();
+      };
     }
 
     document.getElementById('edit-grams').value = data.grams || '';
@@ -250,7 +257,8 @@ function closeEditEntry() {
   editingEntry = null;
 }
 
-async function openDatePicker(selectedVal, onSelect, opts = {}) {
+let dpGen = 0;
+function openDatePicker(selectedVal, onSelect, opts = {}) {
   pushSheetState();
   const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                   'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -275,7 +283,6 @@ async function openDatePicker(selectedVal, onSelect, opts = {}) {
   const parts = selectedVal.split('-');
   let viewYear  = parseInt(parts[0]);
   let viewMonth = parseInt(parts[1]) - 1;
-  let dayScores = new Map();
 
   const SCORE_COLOR = {
     green:   'var(--accent)',
@@ -284,10 +291,11 @@ async function openDatePicker(selectedVal, onSelect, opts = {}) {
     neutral: 'var(--text3)',
   };
 
+  // Desenha a grelha já e só depois põe os pontos: os scores fazem uma rpc por dia com registo, e
+  // esperar por eles deixava o calendário vazio, ou com os botões (e o destino) da abertura anterior.
   async function render() {
-    if (opts.showScores !== false) {
-      try { dayScores = await getDayScores(viewYear, viewMonth); } catch {}
-    }
+    const gen = ++dpGen;
+    const dots = new Map();   // data -> <span> do ponto
     document.getElementById('dp-label').textContent = `${MONTHS[viewMonth]} ${viewYear}`;
     const grid = document.getElementById('dp-grid');
     grid.innerHTML = '';
@@ -308,7 +316,6 @@ async function openDatePicker(selectedVal, onSelect, opts = {}) {
       const btn = document.createElement('button');
       const isSel   = ds === selectedVal;
       const isToday = ds === today;
-      const score   = dayScores.get(ds); // 'green'|'yellow'|'red'|'neutral'|undefined
       const numStyle = [
         'width:32px;height:32px;display:flex;align-items:center;justify-content:center',
         'border-radius:50%;font-size:14px;font-family:var(--sans);transition:background .1s',
@@ -319,13 +326,17 @@ async function openDatePicker(selectedVal, onSelect, opts = {}) {
       const dow = new Date(viewYear, viewMonth, d).getDay(); // 0=Sun,6=Sat
       btn.style.cssText = 'width:100%;display:flex;flex-direction:column;align-items:center;cursor:pointer;background:none;border:none;padding:2px 0;border-radius:6px';
       if (dow === 0 || dow === 6) btn.classList.add('cal-weekend');
-      const dotHTML = (opts.showScores !== false) && score !== undefined
-        ? `<span class="cal-dot" style="background:${SCORE_COLOR[score]}"></span>`
-        : '';
+      // Ponto transparente até haver score: guarda o lugar, a grelha não salta quando chegam.
+      const dotHTML = opts.showScores !== false ? '<span class="cal-dot" style="background:transparent"></span>' : '';
       btn.innerHTML = `<span style="${numStyle}">${d}</span>${dotHTML}`;
+      if (dotHTML) dots.set(ds, btn.lastElementChild);
       btn.onclick = () => { overlay.classList.remove('open'); onSelect(ds); };
       grid.appendChild(btn);
     }
+    if (opts.showScores === false) return;
+    const scores = await getDayScores(viewYear, viewMonth);
+    if (gen !== dpGen) return;   // entretanto mudou de mês ou reabriu
+    scores.forEach((score, ds) => { if (dots.has(ds)) dots.get(ds).style.background = SCORE_COLOR[score]; });
   }
 
   document.getElementById('dp-prev').onclick = () => {
@@ -602,7 +613,7 @@ function openMealBreakdown(mealId, allEntries) {
 
 function updateEditPreview() {
   if (!editingEntry) return;
-  const g = parseGramsExpr(document.getElementById('edit-grams').value) || 0;
+  const g = gramsSoFar(document.getElementById('edit-grams').value);
   const orig = editingEntry.grams || 1;
   const factor = g / orig;
   const c = (v) => Math.round((parseFloat(v) || 0) * factor);
@@ -650,7 +661,7 @@ function openMoveMealSheet(entryId, currentMealId) {
         const target = id === 'new' ? await createMeal(currentDate) : id;
         if (target == null) return;
         const ok = await moveEntryToMeal(entryId, target);
-        if (ok) { toast('Movido'); document.getElementById('sheet-edit').classList.remove('open'); loadToday(); }
+        if (ok) { toast('Movido'); closeEditEntry(); loadToday(); }
       });
     }
     list.appendChild(row);
@@ -770,19 +781,32 @@ function evalGramsInput(inputId, previewFn) {
   }
 }
 
+// Gramas escritas: número ou expressão, com vírgula ou ponto decimal e "g" final opcional.
+// null se não se percebe tudo: nunca ficar só com o princípio ("120,5+85" não é 120).
+function evalGrams(raw) {
+  const str = String(raw || '').trim().replace(/,/g, '.').replace(/\s*g$/i, '');
+  if (!str) return null;
+  let result;
+  if (/^[\d\s+*/().-]+$/.test(str)) {
+    try { result = Function('"use strict"; return (' + str + ')')(); } catch { return null; }
+  } else {
+    result = Number(str);
+  }
+  return typeof result === 'number' && isFinite(result) && result >= 0 ? result : null;
+}
+
+// Valor a gravar: 1 casa decimal.
 function parseGramsExpr(raw) {
-  if (!raw || !raw.toString().trim()) return null;
-  const str = raw.toString().trim();
-  if (!/^[\d\s\+\*\/\(\)\.\-]+$/.test(str)) {
-    return parseFloat(str) || null;
-  }
-  try {
-    const result = Function('"use strict"; return (' + str + ')')();
-    if (typeof result !== 'number' || !isFinite(result) || result < 0) {
-      return null;
-    }
-    return Math.round(result * 10) / 10;
-  } catch {
-    return null;
-  }
+  const g = evalGrams(raw);
+  return g === null ? null : Math.round(g * 10) / 10;
+}
+
+// O que já está escrito, ignorando um operador pendente ("100+" = 100); 0 se vazio ou inválido.
+function gramsSoFar(raw) {
+  return evalGrams(String(raw || '').replace(/[\s+*/-]+$/, '')) || 0;
+}
+
+// Botão "+ porção": soma à expressão inteira ("100+50" + 30 = 180). 3 casas só para tirar ruído de vírgula flutuante.
+function addPortion(raw, serving) {
+  return Math.round((gramsSoFar(raw) + serving) * 1000) / 1000;
 }

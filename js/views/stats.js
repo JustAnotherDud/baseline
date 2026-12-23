@@ -17,11 +17,6 @@ async function loadStats() {
   fromDate.setDate(fromDate.getDate() - statsPeriod);
   const from = localDate(fromDate);
 
-  // Streak: always last 60 days regardless of selected period
-  const sixtyDaysAgo = new Date();
-  sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
-  const streakFrom = localDate(sixtyDaysAgo);
-
   if (periodEl) {
     const fmt = d => { const p = d.split('-'); return `${p[2]}/${p[1]}`; };
     periodEl.textContent = `${fmt(from)} – ${fmt(to)}`;
@@ -36,18 +31,24 @@ async function loadStats() {
     db.from('daily_targets')
       .select('date,calories')
       .gte('date', from).lte('date', to),
-    db.from('diary')
+    // Streak: uma linha por dia (v_day_totals), não por entrada. Pelo diary, 60 dias podiam passar das 1000
+    // linhas que o PostgREST devolve, e o número parava em 60.
+    db.from('v_day_totals')
       .select('date')
-      .gte('date', streakFrom).lte('date', to),
+      .gt('n_entries', 0).lte('date', to)
+      .order('date', { ascending: false }),
     fetchGoals(to),   // peso do último dia do período (as médias usam um só objetivo)
   ]);
+  if (gen !== loadStatsGen) return;
+  if (diaryRes.error || targetsRes.error || streakRes.error) {   // sem rede não é "0 dias" nem "sem dados"
+    container.innerHTML = '<div class="loading">Erro ao carregar. Verifica a ligação.</div>';
+    return;
+  }
   const goal = activeGoal(goals);
 
   const diaryRows  = diaryRes.data   || [];
   const targetRows = targetsRes.data || [];
   const streakRows = streakRes.data  || [];
-
-  if (gen !== loadStatsGen) return;
 
   // ── Aggregate diary by date ────────────────────────────────────────────
   const diaryMap = new Map();

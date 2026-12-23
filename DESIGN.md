@@ -35,13 +35,13 @@ O valor é `--text` (ou cor semântica); o contexto é `--text3`.
 | `--accent` `#4ade80` | Dentro do alvo, acção primária, kcal, fibra |
 | `--blue` `#60a5fa` | Proteína |
 | `--yellow` `#fbbf24` | Hidratos; perto do alvo |
-| `--orange` `#fb923c` | Gordura; ATL |
-| `--red` `#f87171` | Fora do alvo, excesso, apagar, TSB negativo |
+| `--orange` `#fb923c` | Gordura |
+| `--red` `#f87171` | Fora do alvo, excesso, apagar |
 | `--accent-ink` `#0a0a0a` | Texto sobre fundo accent |
 
-Alfas do accent (`--accent-a06/-a08/-a12`): fundos de zonas tappable ligadas à acção primária.
+Alfas do accent: `--accent-a06/-a12` em fundos de zonas tappable ligadas à acção primária, `--accent-a28` na banda das barras de range.
 
-Fora do sistema, só onde já existem: `#e879f9` (açúcar na entrada rápida) e `#a3845a` (keyword "Integral").
+Fora do sistema, só onde já existe: `#a3845a` (keyword "Integral").
 
 A cor nunca é o único sinal: cada valor colorido leva o label (P/C/F) ou a unidade.
 
@@ -75,8 +75,8 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 ## 3. Componentes
 
 - **View header** (`.view-header`): sticky, título mono uppercase. Views internas (Targets, Stats, Settings) têm `←` para `go('mais')`.
-- **Resumo de macros** (`renderToday`): kcal em accent (sem estado diário) e grid de 4 colunas F · C · P · Fib, tudo pelo objetivo ativo (`goalRanges`). Célula: valor na cor da macro; no canto superior direito `✓` verde ou `+X ↑` / `−X ↓` vermelho; por baixo o range (`55–90`, `≥120`). Barras decorativas (`aria-hidden`, sem transições) na linha das kcal (trilho 6px; mostra a média de 7 dias, não o dia) e em cada célula (trilho 4px): trilho `--surface3`, banda `--accent-a28` de min a max (sem max até 100%), traço de 1px `--text3` no ideal e marcador na cor do estado (omitido sem entradas). Escalas (`rangeBarScale`): kcal vai de min−(max−min) a max+(max−min), a banda no terço do meio; macros de 0 a max×1,25, ou só com min a min×2 (min a 50%). Linha das kcal à direita: `−45 vs manutenção` (text3) e por baixo `manutenção 3062`; num dia acabado abaixo de baseline + `calories.daily_floor`, junta `⚠ abaixo do piso N` a vermelho (o `floor_why` no `title`). Por baixo da barra: `7 dias: −124/dia vs manutenção ✓ · 7 dias` (rpc `kcal_week`: média de `v_day_totals.delta_kcal` dos dias com registo nos 7 dias antes da data, nunca hoje; estado face a `calories.min/max` do objetivo, só com 3 ou mais dias: com menos, a média sai sem cor nem badge; sem registos, omite). Tooltips só com rato (`.has-tip` + `data-tip`, `::after` dentro de `@media (hover: hover)`; no toque não existe nada), fundo `--surface`, mono 11px, `pre-line`: na linha dos 7 dias (janela, dias, banda, ideal, distância ao ideal), na barra das kcal (zona, traço, bola) e em delta/manutenção (núcleo + corrida do dia, piso e `floor_why`); textos em `nutrition.js` (`weekTipText`, `kcalBarTipText`, `baselineTipText`). Histórico: etiqueta `abaixo do piso` nos dias acabados com delta abaixo do piso. Sem baseline no dia: só o total de kcal; os macros continuam.
-- **Chips de dados** (`tChip(label, valHtml, extraHtml, opts)`): label 9px, valor 16px, linha extra opcional. `.msc-tap` só se abre detalhe real. Grid de 4: `.stat-row-4`.
+- **Resumo de macros** (`renderToday`): kcal em accent (sem estado diário) e grid de 4 colunas F · C · Fib · P, tudo pelo objetivo ativo (`goalRanges`). Célula: valor na cor da macro; no canto superior direito `✓` verde ou `+X ↑` / `−X ↓` vermelho; por baixo o range (`55–90`, `≥120`). Barras decorativas (`aria-hidden`, sem transições) na linha das kcal (trilho 6px; mostra a média de 7 dias, não o dia) e em cada célula (trilho 4px): trilho `--surface3`, banda `--accent-a28` de min a max (sem max até 100%), traço de 1px `--text3` no ideal e marcador na cor do estado (omitido sem entradas). Escalas (`rangeBarScale`): kcal vai de min−(max−min) a max+(max−min), a banda no terço do meio; macros de 0 a max×1,25, ou só com min a min×2 (min a 50%). Linha das kcal à direita: `−45 vs manutenção` (text3) e por baixo `manutenção 3062`; num dia acabado abaixo de baseline + `calories.daily_floor`, junta `⚠ abaixo do piso N` a vermelho (o `floor_why` no `title`). Por baixo da barra: `7 dias: −124/dia vs manutenção ✓ · 7 dias` (rpc `kcal_week`: média de `v_day_totals.delta_kcal` dos dias com registo nos 7 dias antes da data, nunca hoje; estado face a `calories.min/max` do objetivo, só com 3 ou mais dias: com menos, a média sai sem cor nem badge; sem registos, omite). Tooltips só com rato (`.has-tip` + `data-tip`, `::after` dentro de `@media (hover: hover)`; no toque não existe nada), fundo `--surface`, mono 11px, `pre-line`: na linha dos 7 dias (janela, dias, banda, ideal, distância ao ideal), na barra das kcal (zona, traço, bola) e em delta/manutenção (núcleo + corrida do dia, piso e `floor_why`); textos em `nutrition.js` (`weekTipText`, `kcalBarTipText`, `baselineTipText`). Histórico: etiqueta `abaixo do piso` nos dias acabados com delta abaixo do piso. Sem baseline no dia: só o total de kcal; os macros continuam.
+- **Chips de dados** (`tChip(label, valHtml, extraHtml)`): label 9px, valor 16px, linha extra opcional. Grid de 4: `.stat-row-4`.
 - **Sheets** (`.sheet-overlay` + `.sheet`): o único padrão modal. Criar com `ensureSheet`. Abrir chama `pushSheetState()`. Fecha por overlay, `×` ou Voltar. Um sheet aberto a partir de outro fica num z superior.
 
 | z | Quem |
@@ -86,7 +86,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 | 300 | date picker |
 | 400 | toast |
 
-- **Date picker** (`openDatePicker(value, onSelect, opts)`): semana começa à segunda. Dots de score por dia; `opts.showScores: false` desliga.
+- **Date picker** (`openDatePicker(value, onSelect, opts)`): semana começa à segunda. A grelha desenha-se logo, os dots de score chegam depois; `opts.showScores: false` desliga.
 - **Ranking de nutriente** (`openNutrientSheet`): agrupa por `food_name`, barra proporcional ao máximo, expande entradas repetidas.
 - **Donut de refeição** (`openMealBreakdown`): SVG à mão em espaço kcal (P×4, C×4, F×9). Tap numa fatia filtra e ordena a lista.
 - **Botões**: `.btn-primary` (um por contexto), `.btn-secondary`, `.btn-danger` (sempre com `confirm()`). `:active` = opacity .8 e scale .98.
@@ -98,7 +98,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 ## 4. Interacção
 
 - Mudar de contexto (Diário, Comida, Forma) é `go(view)`. Acção sobre o ecrã actual é sheet.
-- Hot path de registo: `+ LOG` do cabeçalho abre o sheet já nessa refeição; o botão geral pré-preenche pela regra das 2 h (`meal_suggest`: junta à mais recente ou cria nova), sempre editável. Depois de guardar, o sheet volta à pesquisa sem fechar. Gramas aceitam expressões (`120+85`). Auto-focus com `setTimeout(…, 300)`.
+- Hot path de registo: `+` do cabeçalho abre o sheet já nessa refeição; o botão geral pré-preenche pela regra das 2 h (`meal_suggest`: junta à mais recente ou cria nova), sempre editável. Depois de guardar, o sheet volta à pesquisa sem fechar. Gramas aceitam expressões (`120,5+85`). Auto-focus com `setTimeout(…, 300)`.
 - Voltar do Android: `go()` faz `pushState`; abrir sheet faz `pushSheetState()`; `popstate` fecha o sheet aberto ou navega.
 - Alvos de toque ≥44px, `:active` visível, `:focus-visible` com outline accent.
 - Movimento curto e funcional. `prefers-reduced-motion` desliga tudo (CSS e `chartAnim()`). Nada festeja.
@@ -108,7 +108,6 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 - Ordem de macros: **F · C · Fib · P** em todo o lado (etiqueta "Fib"; sem decimais; fibra 0 mostra-se "Fib 0").
 - `P` `C` `F` em contextos compactos; `Proteína` `Hidratos` `Gordura` em formulários.
 - kcal inteiro. Macros inteiros em displays, 1 decimal em snapshots. Peso e BF% com 1 decimal.
-- Volume de ginásio em toneladas (`t`). Tempo em `h:mm`.
 - Datas: `YYYY-MM-DD` locais para guardar; `dd/mm` ou por extenso para mostrar. Parse com `new Date(str + 'T12:00:00')`.
 - Deltas de treino: mais é `↑` verde, menos é `↓` vermelho. Delta de peso é neutro (`--text3`).
 - pt-PT pré-acordo (`actual`, `acção`) na UI. Identificadores em inglês.
@@ -120,7 +119,7 @@ Desktop (≥768px): uma media query escala tudo ~1.4×. Componente com tamanhos 
 - **Diário em snapshot.** O diário é um livro-razão: corrigir um alimento só afecta registos futuros.
 - **`daily_targets` só de leitura.** Uma fonte de verdade para a baseline de manutenção (e o delta). Sem linha para a data = sem baseline, nunca fallback. Só tem `calories` e `blocks_active` (os macros saíram a 07/12/2026; os alvos de macros vêm só dos objetivos). Os objetivos vêm de `app_config.goals`, lidos uma vez por carregamento; chave em falta ou erro = sem estados.
 - **Guard de geração** em todo o loader async: descarta respostas fora de ordem.
-- **Integrações tolerantes a falha**: cada secção degrada sozinha. Toggles em Settings cortam o fetch.
+- **Integrações tolerantes a falha**: cada secção degrada sozinha.
 - **Charts**: `destroy()` antes de refazer; cores hex lidas de `:root` uma vez (`chartTheme`), porque o canvas não resolve `var(--…)`.
 - **Login obrigatório, RLS para `authenticated`**: utilizador único. Sem sessão a app é um ecrã de login, não um erro.
 

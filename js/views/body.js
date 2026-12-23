@@ -116,7 +116,11 @@ async function loadBody() {
   const bodyRes = await db.from('body_comp').select('*').order('date', { ascending: true });
   if (gen !== loadBodyGen) return;
 
-  bodyAsc = (bodyRes && !bodyRes.error && bodyRes.data) ? bodyRes.data : [];
+  if (bodyRes.error) {
+    c.innerHTML = '<div class="loading">Erro ao carregar. Verifica a ligação.</div>';
+    return;
+  }
+  bodyAsc = bodyRes.data || [];
   // Período e séries não se repõem: o auto-refresh apagava a escolha.
 
   bodyTrendRows = buildBodyTrendRows(bodyAsc);
@@ -164,7 +168,7 @@ function bodyWeighInHtml(asc) {
     const deltaColor = 'var(--text3)';
     if (delta > 0)      deltaHtml = `<span style="font-family:var(--mono);font-size:10px;color:${deltaColor}">↑ ${numPt(delta, 1)} kg</span>`;
     else if (delta < 0) deltaHtml = `<span style="font-family:var(--mono);font-size:10px;color:${deltaColor}">↓ ${numPt(Math.abs(delta), 1)} kg</span>`;
-    else                deltaHtml = `<span style="font-family:var(--mono);font-size:10px;color:${deltaColor}">= 0.0 kg</span>`;
+    else                deltaHtml = `<span style="font-family:var(--mono);font-size:10px;color:${deltaColor}">= ${numPt(0, 1)} kg</span>`;
   }
 
   const val = (v, unit) => {

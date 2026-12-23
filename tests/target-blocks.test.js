@@ -88,30 +88,7 @@ test('energyNotes: gasto medido com margem e janela', () => {
   assert.match(notes[0], /3350 ±110 kcal\/dia · janela 56d \(40d logados\)/);
 });
 
-test('energyNotes: ingestão 7d face ao gasto, arredondada a 10', () => {
-  const neg = energyNotes({ expenditure_estimate_kcal: 3352, intake_7d_delta_kcal: -123.4 });
-  assert.match(neg[1], /Ingestão 7d −120 kcal face ao gasto/);
-  const pos = energyNotes({ expenditure_estimate_kcal: 3352, intake_7d_delta_kcal: 87 });
-  assert.match(pos[1], /Ingestão 7d \+90 kcal/);
-  assert.equal(energyNotes({ expenditure_estimate_kcal: 3352 }).length, 1);
-  assert.equal(energyNotes({ expenditure_estimate_kcal: 3352, intake_7d_delta_kcal: null }).length, 1);
-});
-
-test('energyNotes: fallback modelado diz-se explicitamente', () => {
-  const notes = energyNotes({ energy_source: 'modeled_fallback' });
-  assert.equal(notes.length, 1);
-  assert.match(notes[0], /fallback modelado/);
-});
-
-test('energyNotes: unallocated > 0 é sinalizado como bug', () => {
-  // Estruturalmente 0 desde plans/035 (sem tectos). Se voltar, é regressão.
-  const notes = energyNotes({ expenditure_estimate_kcal: 3352, unallocated_kcal: 382 });
-  assert.equal(notes.length, 2);
-  assert.match(notes[1], /382 kcal descartadas/);
-});
-
-test('energyNotes: floors_conflict aceita booleano e string', () => {
-  assert.match(energyNotes({ floors_conflict: true })[0], /conflito/);
-  assert.match(energyNotes({ floors_conflict: 'true' })[0], /conflito/);
-  assert.deepEqual(arr(energyNotes({ floors_conflict: false })), []);
+test('energyNotes: gasto não medido (carried, null) não aparece como "Gasto medido 0"', () => {
+  const notes = energyNotes({ energy_source: 'carried', expenditure_estimate_kcal: null, expenditure_se_kcal: null, lookback_days_used: null });
+  assert.deepEqual(arr(notes), ['Gasto não medido neste dia: núcleo do último dia medido.']);
 });

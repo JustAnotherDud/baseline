@@ -32,21 +32,40 @@ async function fetchKcalWeek(refDate) {
   return error || !data || !data[0] ? null : data[0];
 }
 
+// Dia das entradas que estão no ecrã. Se a leitura do dia pedido demora ou falha, não ficam os números
+// de outro dia por baixo da data nova (offline, o supabase-js repete os GET durante ~7 s antes de desistir).
+let renderedDate = null;
+function clearToday(msg) {
+  renderedDate = null;
+  currentMeals = [];
+  document.querySelector('#view-today .macro-summary').innerHTML = '';
+  document.getElementById('diary-container').innerHTML = `<div class="loading">${msg}</div>`;
+}
+
 async function loadToday() {
   if (!db) return;
   const gen = ++loadTodayGen;
+  const date = currentDate;
+  const otherDay = renderedDate !== date;
+  const slow = otherDay && setTimeout(() => { if (gen === loadTodayGen) clearToday('A carregar...'); }, 500);
   const [{ data, error }, meals, goals, targetRow, week] = await Promise.all([
-    db.from('diary').select('*, foods(label_check, label_check_note)').eq('date', currentDate).order('logged_at'),
-    fetchMeals(currentDate),
-    fetchGoals(currentDate),
-    fetchTargetRow(currentDate),
-    fetchKcalWeek(currentDate),
+    db.from('diary').select('*, foods(label_check, label_check_note)').eq('date', date).order('logged_at'),
+    fetchMeals(date),
+    fetchGoals(date),
+    fetchTargetRow(date),
+    fetchKcalWeek(date),
   ]);
-  if (error) { toast('Erro ao carregar diário'); return; }
-  if (gen !== loadTodayGen) return;
+  if (slow) clearTimeout(slow);
+  if (gen !== loadTodayGen || date !== currentDate) return;   // a meia-noite muda currentDate sem recarregar o Diário
+  if (error) {
+    toast('Erro ao carregar diário');
+    if (otherDay) clearToday('Sem ligação. Este dia ainda não carregou.');
+    return;
+  }
   currentMeals = meals || [];
   const baseline = targetRow && targetRow.calories > 0 ? +targetRow.calories : null;
   renderToday(data || [], baseline, activeGoal(goals), week, targetRow && targetRow.blocks_active, goals && goals.weight_kg);
+  renderedDate = date;
 }
 
 async function fetchMeals(dateStr) {
@@ -80,17 +99,20 @@ async function saveDiary(extra = {}) {
   const g = parseFloat(document.getElementById('log-grams').value);
   if (!g || g <= 0) { toast('Indica a quantidade em gramas'); return false; }
   const c = v => Math.round((parseFloat(v)||0)/100*g*10)/10;
-  const mealId = await resolveMealId();
-  if (mealId == null) return false;
-  const { error } = await db.from('diary').insert({
-    date:currentDate, meal_id:mealId,
+  // Linha fechada antes de criar a refeição: com a rede lenta, fechar o sheet ou mudar de dia a meio
+  // limpava selectedFood e o registo perdia-se sem aviso.
+  const row = {
+    date:currentDate,
     food_id:selectedFood.id, food_name:selectedFood.name,
     grams:g,
     ...mapNutrients(k => c(selectedFood[k + '_per_100g'])),
     has_tara:      !!extra.has_tara,
-  });
+  };
+  const mealId = await resolveMealId();
+  if (mealId == null) return false;
+  const { error } = await db.from('diary').insert({ ...row, meal_id:mealId });
   if (error) { toast('Erro ao guardar'); return false; }
-  toast(`${selectedFood.name} guardado ✓`);
+  toast(`${row.food_name} guardado ✓`);
   return true;
 }
 
@@ -100,35 +122,22 @@ async function saveEditEntry() {
   const taraEl = document.getElementById('edit-tara-box');
   const hasTara = !!(taraEl && taraEl.classList.contains('checked'));
 
+  let patch;
   if (isQuick) {
     const n = id => { const el = document.getElementById(id); return el ? parseFloat(el.value) || 0 : 0; };
-    const { error } = await db.from('diary').update({
-      ...mapNutrients(k => n('eq-' + k)),
-      has_tara:      hasTara,
-    }).eq('id', editingEntry.id);
-    if (error) { toast('Erro ao guardar'); return; }
-    toast('Atualizado');
-    closeEditEntry();
-    loadToday();
-    return;
+    patch = { ...mapNutrients(k => n('eq-' + k)), has_tara: hasTara };
+  } else {
+    const g = parseGramsExpr(document.getElementById('edit-grams').value);
+    if (!g || g <= 0) { toast('Indica a quantidade'); return; }
+    const factor = g / (editingEntry.grams || g);
+    const r = v => Math.round((parseFloat(v) || 0) * factor * 1000) / 1000;   // 3 casas: edições seguidas não acumulam arredondamento
+    patch = { grams: g, ...mapNutrients(k => r(editingEntry[k])), has_tara: hasTara };
   }
 
-  const rawEdit = document.getElementById('edit-grams').value;
-  const g = parseGramsExpr(rawEdit);
-  if (!g || g <= 0) { toast('Indica a quantidade'); return; }
-
-  const orig = editingEntry.grams || g;
-  const factor = g / orig;
-  const r = v => Math.round((parseFloat(v) || 0) * factor * 1000) / 1000;   // 3 casas: edições seguidas não acumulam arredondamento
-
-  const { error } = await db.from('diary').update({
-    grams:         g,
-    ...mapNutrients(k => r(editingEntry[k])),
-    has_tara:      hasTara,
-  }).eq('id', editingEntry.id);
-
+  // select: um update de uma linha já apagada (SQL, MCP) não dá erro, devolve zero linhas.
+  const { data, error } = await db.from('diary').update(patch).eq('id', editingEntry.id).select('id');
   if (error) { toast('Erro ao guardar'); return; }
-  toast('Atualizado');
+  toast(data && !data.length ? 'Este registo já não existe' : 'Atualizado');
   closeEditEntry();
   loadToday();
 }

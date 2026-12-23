@@ -70,7 +70,7 @@ test('aberta por defeito: a mais recente com entradas; toques da sessão mandam'
   assert.equal(c.mealOpenDefault([M(3, 0, { is_latest: true })], []), null);
 });
 
-test('db.js: populateMealSelect e moveEntryToMeal usam ids, não chaves de slot', () => {
+test('populateMealSelect: opções com o id da refeição, "Nova refeição" no fim', () => {
   const opts = [];
   const sel = { set innerHTML(v) { opts.push(v); }, value: '' };
   const s = loadScript(['js/nutrition.js', 'js/ui.js'], {
@@ -82,8 +82,6 @@ test('db.js: populateMealSelect e moveEntryToMeal usam ids, não chaves de slot'
   assert.match(opts[0], /<option value="7">Almoço<\/option>/);
   assert.match(opts[0], /<option value="8">Refeição 2<\/option>/);
   assert.match(opts[0], /<option value="new">\+ Nova refeição<\/option>$/);
-  s.populateMealSelect(sel, 'new', true);
-  assert.match(opts[1], /^<option value="new">/);                  // aplicar modelo: "Nova" primeiro
 });
 
 const loadDiary = () => loadScript(['js/nutrition.js', 'js/ui.js', 'js/views/diary.js'], {

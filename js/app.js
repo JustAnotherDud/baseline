@@ -53,9 +53,10 @@ function startApp() {
   if (appStarted) return;
   appStarted = true;
   window.addEventListener('popstate', () => {
-    const _openSheet = document.querySelector('.sheet-overlay.open');
-    if (_openSheet) {
-      _openSheet.classList.remove('open');
+    // Fecha o de cima: um sheet aberto a partir de outro vem depois dele no DOM.
+    const _openSheets = document.querySelectorAll('.sheet-overlay.open');
+    if (_openSheets.length) {
+      closeSheet(_openSheets[_openSheets.length - 1]);
     } else {
       const _view = location.hash.replace('#', '') || 'today';
       go(_view, false);
@@ -149,8 +150,9 @@ async function clearCacheAndReload() {
 // enquanto o separador está aberto no PC). Recarrega a vista actual quando a
 // app volta a ficar visível/focada + poll a cada 60s enquanto visível.
 // Throttle de 15s para não duplicar pedidos (visibilitychange + focus disparam
-// juntos ao voltar à app). Não recarrega com sheet aberto nem edição em curso,
-// para não pisar o que o utilizador está a fazer.
+// juntos ao voltar à app). Não recarrega com sheet aberto, para não pisar o que o
+// utilizador está a fazer. Só o sheet conta: selectedFood/editingEntry podem ficar
+// preenchidos depois de fechar e paravam o refresh (e a mudança de dia) até ao próximo reload.
 let lastAutoRefresh = 0;
 
 // Dia civil (Lisboa) em que a app esteve "hoje" pela última vez. Se a app fica aberta de um dia para o outro,
@@ -166,7 +168,7 @@ function advanceDayIfRolled(now = lisbonDate()) {
 
 function refreshCurrentView() {
   if (!db || document.hidden || document.getElementById('app').style.display === 'none') return;
-  if (document.querySelector('.sheet-overlay.open') || editingEntry || selectedFood) return;
+  if (document.querySelector('.sheet-overlay.open')) return;
   const now = Date.now();
   if (now - lastAutoRefresh < 15000) return;
   lastAutoRefresh = now;

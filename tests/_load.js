@@ -14,7 +14,7 @@ function loadScript(relFile, extra = {}) {
     localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
     ...extra,
   });
-  // config.js vem sempre primeiro, como no index.html (localDate, MEALS).
+  // config.js vem sempre primeiro, como no index.html.
   for (const f of new Set(['js/config.js', ...[].concat(relFile)])) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
   }

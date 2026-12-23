@@ -2,7 +2,6 @@ let currentTargetsDate  = localDate();
 let refreshTargetsGen   = 0;
 
 const NO_VAL = '—';    // valor em falta
-let currentGoals = null;    // app_config.goals lido no último refresh
 
 async function loadTargetsForm() {
   currentTargetsDate = localDate();
@@ -169,32 +168,17 @@ function energyNotes(diag) {
   if (!diag || typeof diag !== 'object') return [];
   const notes = [];
 
-  const exp = +diag.expenditure_estimate_kcal;
-  if (Number.isFinite(exp)) {
+  // null = não medido (energy_source 'carried'); +null seria 0 e saía "Gasto medido 0".
+  if (diag.expenditure_estimate_kcal != null) {
+    const exp = +diag.expenditure_estimate_kcal;
     const se = +diag.expenditure_se_kcal;
     const margin = Number.isFinite(se) && se > 0 ? ` ±${roundTo(se, 10)}` : '';
     const days = diag.lookback_days_used;
     const logged = diag.days_logged_in_window;
     const win = days ? ` · janela ${days}d (${logged ?? '—'}d logados)` : '';
     notes.push(`Gasto medido ${roundTo(exp, 50)}${margin} kcal/dia${win}`);
-  } else if (diag.energy_source === 'modeled_fallback') {
-    notes.push('Energia por fallback modelado — sem dias suficientes de diário para medir o gasto.');
-  }
-
-  // Ingestão registada dos 7 dias anteriores (sem hoje) contra o gasto medido.
-  const d7 = diag.intake_7d_delta_kcal;
-  if (d7 != null && Number.isFinite(+d7)) {
-    const n = roundTo(+d7, 10);
-    notes.push(`Ingestão 7d ${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} kcal face ao gasto`);
-  }
-
-  // unallocated > 0 é bug do backend: mostrar.
-  const unalloc = +diag.unallocated_kcal;
-  if (Number.isFinite(unalloc) && unalloc > 0) {
-    notes.push(`⚠ ${unalloc} kcal descartadas na composição de macros — não devia acontecer.`);
-  }
-  if (diag.floors_conflict === true || diag.floors_conflict === 'true') {
-    notes.push('⚠ Piso de hidratos e piso de gordura em conflito — gordura ficou no mínimo.');
+  } else if (diag.energy_source === 'carried') {
+    notes.push('Gasto não medido neste dia: núcleo do último dia medido.');
   }
   return notes;
 }
@@ -214,7 +198,6 @@ async function refreshTargets() {
   if (gen !== refreshTargetsGen) return;
 
   const row = (targetsResult && targetsResult.data) || null;
-  currentGoals = goals;
   renderGoalPicker(goals);
   renderGoalTable(activeGoal(goals), row ? +row.calories : null, goals);
 
@@ -236,7 +219,7 @@ async function refreshTargets() {
   if (!row) {
     document.getElementById('t-kcal').textContent = NO_VAL;
     document.getElementById('t-kcal-sub').textContent = 'kcal';
-    hint.textContent = 'Sem baseline para esta data.';
+    hint.textContent = targetsResult.error ? 'Erro ao carregar. Verifica a ligação.' : 'Sem baseline para esta data.';
     show(hint);
     return;
   }
@@ -272,7 +255,7 @@ async function refreshTargets() {
     show(blocksEl);
 
     // A soma dos blocos fecha com o total. Soma != total indica dupla contagem;
-    // 15kcal de folga para o arredondamento dos macros.
+    // 15kcal de folga para arredondamentos.
     const calories = +row.calories;
     const diff = Number.isFinite(calories) ? sum - calories : 0;
     if (Math.abs(diff) > 15) {

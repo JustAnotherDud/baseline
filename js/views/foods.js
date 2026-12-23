@@ -180,6 +180,7 @@ function renderFoods(foods) {
 function editFood(id) {
   const f = allFoods.find(x=>x.id===id);
   if (!f) return;
+  pushSheetState();
   editingFoodId=id;
   document.getElementById('food-sheet-title').textContent='Editar alimento';
   document.getElementById('del-food-btn').style.display='block';
@@ -223,14 +224,12 @@ async function saveFood() {
     }
     if (error) { toast('Erro ao guardar'); return; }
     toast(editingFoodId?'Atualizado':'Alimento adicionado');
+    const backToLog = !editingFoodId && fromLogContext && data2;   // antes de closeAddFood, que limpa os dois
     closeAddFood();
     loadFoods();
-    if (!editingFoodId && fromLogContext && data2) {
-      fromLogContext = false;
+    if (backToLog) {
       document.getElementById('sheet-log').classList.add('open');
       await pickFood(data2.id);
-    } else {
-      fromLogContext = false;
     }
   } finally {
     _savingFood = false;

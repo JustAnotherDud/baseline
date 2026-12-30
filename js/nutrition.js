@@ -86,16 +86,6 @@ function weekTipText(week, goal, refDate, today) {
   return lines.join('\n');
 }
 
-// Barra das kcal, como o rangeBarHtml a desenha: zona = banda min..max do objetivo (delta vs manutenção),
-// traço = ideal, bola = a média de 7 dias (cor = estado). '' sem banda.
-function kcalBarTipText(week, goal) {
-  if (!week || week.band_min == null || week.band_max == null || week.avg_delta == null) return '';
-  const ideal = goal && goal.calories && tipNum(goal.calories.ideal) ? +goal.calories.ideal : null;
-  return `Zona: banda do objetivo (${tipSigned(week.band_min)} a ${tipSigned(week.band_max)} vs manutenção)`
-    + (ideal != null ? ` · traço: ideal (${tipSigned(ideal)})` : '')
-    + `\nBola: média de 7 dias (${tipSigned(week.avg_delta)}); verde dentro, vermelho fora, cinzento com menos de 3 dias`;
-}
-
 // Manutenção do dia = núcleo (gasto sem corrida) + corrida do dia (chips de deriveBlocks), e o piso
 // do dia (baseline + calories.daily_floor) com o floor_why do objetivo. diag = blocks_active.energy_diag.
 function baselineTipText(baseline, chips, diag, goal) {

@@ -110,10 +110,10 @@ function renderToday(entries, baseline, goal, week, blocks, weight) {
     const warn = belowFloor
       ? `<span style="color:var(--red);white-space:nowrap">⚠ abaixo do piso ${floor}</span>`
       : '';
-    const parts = [`<span style="white-space:nowrap">manutenção ${r(baseline)}</span>`, warn].filter(Boolean);
     const diag = blocks && blocks.energy_diag;
     const tip = baselineTipText(baseline, blocks ? deriveBlocks(blocks).chips : [], diag, goal);
-    kcalRight = `<span class="kcal-right has-tip tip-r" data-tip="${escHtml(tip)}">${line1}<span class="kcal-sub">${parts.join(' · ')}</span></span>`;
+    const txt = hasData ? `${signed(r(tot.kcal - baseline))} vs ${r(baseline)}` : `manutenção ${r(baseline)}`;
+    kcalRight = `<span class="kcal-delta has-tip" data-tip="${escHtml(tip)}">${txt}</span>${warn}`;
   }
   // Média de 7 dias: delta médio, estado face à banda (delta sobre o baseline) e dias na média.
   const hasWeek = week && week.avg_delta != null;
@@ -164,7 +164,7 @@ function renderToday(entries, baseline, goal, week, blocks, weight) {
       <span class="diary-kcal-tgt" style="cursor:pointer" onclick="go('targets')" title="Ver objetivo e manutenção">kcal</span>
       ${kcalRight}
     </div>
-    ${weekRange ? rangeBarHtml(weekRange, 'kcal', week.avg_delta, weekColor, kcalBarTipText(week, goal)) : ''}
+    ${rg.calories ? rangeBarHtml(rg.calories, 'kcal', hasData ? tot.kcal : null, 'var(--text)') : ''}
     ${avgLine}
     <div class="macro-grid">${cellsHTML}</div>`;
 

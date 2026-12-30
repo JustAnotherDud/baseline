@@ -25,7 +25,7 @@ Login obrigatório (Supabase Auth, email e palavra-passe, utilizador único, sig
 Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui.js`, `views/*.js`, `app.js` (último, chama `init()`).
 
 - `js/config.js`: `localDate()` e `APP_VERSION`.
-- `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, os textos dos tooltips do Diário (`weekTipText`, `kcalBarTipText`, `baselineTipText`), a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
+- `js/nutrition.js`: objetivos (`activeGoal`, `goalRanges`, `kcalFloor`; a média de 7 dias das kcal vem da rpc `kcal_week`), `rangeState`/`rangeColor`/`rangeText` e barras, os textos dos tooltips do Diário (`weekTipText`, `baselineTipText`), a pesquisa de alimentos (`foodMatchesQuery`), as refeições e o modelo do Histórico.
 - `js/db.js`: queries do diário (`fetchKcalWeek`, `fetchTargetRow`), scores do date picker.
 - `js/ui.js`: toast, sheets partilhados (edição, date picker, ranking, donut, mover entrada, sheet da refeição), `closeSheet` (toque fora e Voltar limpam o estado do sheet), gramas (`parseGramsExpr`, `gramsSoFar`, `addPortion`: expressões, vírgula ou ponto decimal; o que não se percebe por inteiro é inválido).
 - `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático e verificação de versão (ver "Refresh, mudança de dia e versão").
@@ -72,11 +72,11 @@ Os preços, os custos e as promoções saíram do Baseline (plano 041 do sync_hu
 
 ## Kcal: média de 7 dias
 
-No Diário as kcal não têm estado por dia. `kcal_week(p_ref)` (SQL, migrações 055 e 056) devolve `avg_delta` (média de `delta_kcal` = kcal − baseline), `n_days`, `status` (`below`/`in`/`above` face a `calories.min`/`max` do objetivo ativo), `diff` e a banda. Janela: os 7 dias antes de `p_ref` (nunca hoje; `p_ref` é limitado a hoje), só dias com diário. Com 1 ou mais dias há média e `n_days`; `status` e `diff` só com 3 ou mais (null abaixo disso: a média sai sem cor). O Diário mostra o delta médio, o estado e os dias na média, com a barra das kcal a mostrar a média.
+No Diário as kcal não têm estado por dia. `kcal_week(p_ref)` (SQL, migrações 055 e 056) devolve `avg_delta` (média de `delta_kcal` = kcal − baseline), `n_days`, `status` (`below`/`in`/`above` face a `calories.min`/`max` do objetivo ativo), `diff` e a banda. Janela: os 7 dias antes de `p_ref` (nunca hoje; `p_ref` é limitado a hoje), só dias com diário. Com 1 ou mais dias há média e `n_days`; `status` e `diff` só com 3 ou mais (null abaixo disso: a média sai sem cor). O Diário mostra o delta médio, o estado e os dias na média, só em texto; a barra das kcal mostra o dia, em cor neutra.
 
 O dia atual mostra só o que comeu face ao baseline (sem cor de estado). Piso diário: `calories.daily_floor` (-600) em `app_config.goals`; kcal abaixo de baseline + piso dão `⚠ abaixo do piso` no Diário (só dias acabados, hoje a meio nunca) e a etiqueta `abaixo do piso` no Histórico. É um aviso, não um estado.
 
-Tooltips (só com rato, `@media (hover: hover)`; no toque não aparece nada): linha dos 7 dias (janela, dias, banda, ideal, distância ao ideal), barra das kcal (zona, traço, bola) e delta/manutenção (manutenção = núcleo `core_kcal` + corrida do dia de `blocks_active`, mais o piso e o `floor_why`). Os textos vêm dos dados, em `nutrition.js`.
+Tooltips (só com rato, `@media (hover: hover)`; no toque não aparece nada): linha dos 7 dias (janela, dias, banda, ideal, distância ao ideal) e delta/manutenção (manutenção = núcleo `core_kcal` + corrida do dia de `blocks_active`, mais o piso e o `floor_why`). Os textos vêm dos dados, em `nutrition.js`.
 
 Ainda por dia: os pontos de aderência das Estatísticas e o score do date picker (`getDayScores`) avaliam as kcal de cada dia contra a banda.
 

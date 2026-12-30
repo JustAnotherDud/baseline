@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScript } = require('./_load.js');
-const { weekWindow, weekTipText, kcalBarTipText, baselineTipText } = loadScript('js/nutrition.js');
+const { weekWindow, weekTipText, baselineTipText } = loadScript('js/nutrition.js');
 
 const M = '−';
 const GOAL = { calories: { min: -500, ideal: -300, max: -100, daily_floor: -600, floor_why: 'Porque sim.' } };
@@ -36,13 +36,6 @@ test('weekTipText: sem ideal omite a distância; sem média devolve ""', () => {
   assert.doesNotMatch(t, /ideal/);
   assert.equal(weekTipText({ ...WEEK, avg_delta: null, n_days: 0 }, GOAL, '2026-12-08', '2026-12-08'), '');
   assert.equal(weekTipText(null, GOAL, '2026-12-08', '2026-12-08'), '');
-});
-
-test('kcalBarTipText: zona = banda, traço = ideal, bola = média; sem banda ""', () => {
-  const t = kcalBarTipText(WEEK, GOAL);
-  assert.match(t, new RegExp(`^Zona: banda do objetivo \\(${M}500 a ${M}100 vs manutenção\\) · traço: ideal \\(${M}300\\)\\n`));
-  assert.match(t, new RegExp(`Bola: média de 7 dias \\(${M}166\\)`));
-  assert.equal(kcalBarTipText({ ...WEEK, band_min: null, band_max: null }, GOAL), '');
 });
 
 test('baselineTipText: núcleo + corrida do dia e piso com floor_why', () => {

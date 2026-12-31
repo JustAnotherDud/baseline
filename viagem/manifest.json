@@ -1,0 +1,42 @@
+{
+  "id": "/baseline/viagem/",
+  "name": "Fim de viagem",
+  "short_name": "Viagem",
+  "description": "Consumo, portagem e parque no fim da viagem",
+  "lang": "pt-PT",
+  "start_url": "/baseline/viagem/",
+  "scope": "/baseline/viagem/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101416",
+  "theme_color": "#101416",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

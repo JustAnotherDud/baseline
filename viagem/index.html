@@ -14,9 +14,9 @@
 <style>
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: #101416; color: #f2f4f3; font-family: system-ui, sans-serif; }
+html, body { margin: 0; min-height: 100%; background: #101416; color: #f2f4f3; font-family: system-ui, sans-serif; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-main { max-width: 430px; min-height: 100dvh; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+main { max-width: 430px; margin: 0 auto; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
 h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .field { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 16px; background: #171d1f; border: 2px solid #2a3336; }
 .field[aria-pressed=true] { border-color: #7dd3a8; }
@@ -28,16 +28,18 @@ h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .people span { flex: 1; font-size: 15px; color: #a9b4b0; }
 .people b { min-width: 24px; text-align: center; font-size: 26px; font-weight: 600; }
 .people button { width: 48px; height: 48px; border-radius: 12px; background: #2a3336; font-size: 26px; }
-.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
-.keys button { height: clamp(48px, 8dvh, 64px); border-radius: 14px; background: #1d2427; font-size: 28px; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keys button { height: clamp(44px, 7.4vh, 60px); border-radius: 14px; background: #1d2427; font-size: 28px; }
 .keys button:active, .people button:active { background: #3a4649; }
 #save { height: 60px; border-radius: 16px; background: #7dd3a8; color: #07130d; font-size: 20px; font-weight: 700; }
-.end { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+/* Colada ao fundo: o Guardar vê-se sempre, mesmo que o ecrã útil seja mais pequeno do que o anunciado. */
+.end { position: sticky; bottom: 8px; background: #101416; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 #next { height: 60px; border-radius: 16px; background: #2a3336; font-size: 17px; font-weight: 600; }
 #next:active { background: #3a4649; }
 #save:disabled { opacity: .4; }
-#msg { margin: 0; min-height: 20px; text-align: center; font-size: 15px; color: #ffb4a2; }
-#done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+#msg:empty { display: none; }
+#msg { margin: 0; text-align: center; font-size: 15px; color: #ffb4a2; }
+#done { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
 #done h2 { margin: 0; font-size: 32px; color: #7dd3a8; }
 #done p { margin: 0; }
 #sum { font-size: 22px; }

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { pressKey, problem, summary, toRecord } = require('../viagem/viagem.js');
+const { pressKey, nextField, problem, summary, toRecord } = require('../viagem/viagem.js');
 
 const type = (keys) => keys.split('').reduce(pressKey, '');
 const st = (x) => ({ c: '', t: '', p: '', n: 0, ...x });
@@ -11,6 +11,10 @@ test('teclado: vírgula única, 2 casas, zero à esquerda', () => {
   assert.equal(type('5,,123'), '5,12');
   assert.equal(type('05'), '5');
   assert.equal(pressKey('5,1', 'del'), '5,');
+});
+
+test('Seguinte dá a volta aos três campos', () => {
+  assert.deepEqual(['c', 't', 'p'].map(nextField), ['t', 'p', 'c']);
 });
 
 test('validação', () => {

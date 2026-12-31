@@ -32,6 +32,9 @@ h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .keys button { height: clamp(48px, 8dvh, 64px); border-radius: 14px; background: #1d2427; font-size: 28px; }
 .keys button:active, .people button:active { background: #3a4649; }
 #save { height: 60px; border-radius: 16px; background: #7dd3a8; color: #07130d; font-size: 20px; font-weight: 700; }
+.end { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+#next { height: 60px; border-radius: 16px; background: #2a3336; font-size: 17px; font-weight: 600; }
+#next:active { background: #3a4649; }
 #save:disabled { opacity: .4; }
 #msg { margin: 0; min-height: 20px; text-align: center; font-size: 15px; color: #ffb4a2; }
 #done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
@@ -52,7 +55,7 @@ h1 { margin: 0; font-size: 20px; font-weight: 600; }
   <div class="people"><span>Pessoas além de ti</span><button id="less" aria-label="Menos uma pessoa">−</button><b id="n"></b><button id="more" aria-label="Mais uma pessoa">+</button></div>
   <p id="msg" role="alert"></p>
   <div class="keys" id="keys"></div>
-  <button id="save">Guardar</button>
+  <div class="end"><button id="next">Seguinte</button><button id="save">Guardar</button></div>
 </main>
 <main id="saved" hidden>
   <div id="done"><h2 id="title"></h2><p id="sum"></p><p id="note" class="muted" role="status"></p><button id="fix">Corrigir</button></div>

@@ -13,6 +13,9 @@ function pressKey(v, k) {
   return /^\d{1,3}(,\d{0,2})?$/.test(next) ? next : v;
 }
 
+// Consumo, portagem, parque e volta ao consumo.
+function nextField(f) { return { c: 't', t: 'p', p: 'c' }[f]; }
+
 // Mensagem de erro, ou '' se se pode gravar.
 function problem(s) {
   for (const f of Object.keys(LIMITS)) {
@@ -105,6 +108,8 @@ function initPage() {
   document.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { field = b.dataset.f; draw(); }; });
   $('less').onclick = () => { s.n = Math.max(0, s.n - 1); draw(); };
   $('more').onclick = () => { s.n = Math.min(4, s.n + 1); draw(); };
+  // ?. : a cache pode juntar por uma vez um index.html antigo a este ficheiro.
+  $('next')?.addEventListener('click', () => { field = nextField(field); draw(); });
   $('save').onclick = save;
   $('fix').onclick = () => { $('saved').hidden = true; $('form').hidden = false; draw(); };
 
@@ -124,4 +129,4 @@ function initPage() {
 }
 
 if (typeof document !== 'undefined') initPage();
-if (typeof module !== 'undefined') module.exports = { pressKey, problem, summary, toRecord };
+if (typeof module !== 'undefined') module.exports = { pressKey, nextField, problem, summary, toRecord };

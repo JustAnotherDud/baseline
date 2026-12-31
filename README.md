@@ -31,6 +31,8 @@ Ordem de carregamento em `index.html`: `config.js`, `nutrition.js`, `db.js`, `ui
 - `js/app.js`: `init` e login, router por hash (`go`), Definições, refresh automático e verificação de versão (ver "Refresh, mudança de dia e versão").
 - `js/views/`: `diary`, `log` (sheet de registo), `foods`, `targets`, `stats`, `history` (Histórico), `body` (Forma).
 
+- `viagem/`: página à parte, aberta pela tag NFC do carro (consumo, portagem, parque, pessoas). Não usa nada da app nem login; grava na Edge Function `trip-input` do sync_hub (`docs/fuelio.md` desse repo). Tem um service worker só dessa pasta: uma versão nova só aparece à segunda abertura.
+
 Views: Diário, Comida, Forma e Mais (Manutenção, Histórico, Estatísticas, Definições).
 
 ## Refresh, mudança de dia e versão

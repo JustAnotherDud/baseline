@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101416">
+<title>Fim de viagem</title>
+<!-- Aberta pela tag NFC do carro: .../viagem/#t=TOKEN. Grava na Edge Function trip-input do sync_hub
+     (docs/fuelio.md desse repo). Independente do resto do Baseline: sem login, sem ?v=. -->
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #101416; color: #f2f4f3; font-family: system-ui, sans-serif; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+main { max-width: 430px; min-height: 100dvh; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.field { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 16px; background: #171d1f; border: 2px solid #2a3336; }
+.field[aria-pressed=true] { border-color: #7dd3a8; }
+.field small, .muted { font-size: 14px; color: #a9b4b0; }
+.field b { font-size: 26px; font-weight: 600; line-height: 1.15; }
+.field.big b { font-size: 64px; font-weight: 700; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.people { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 16px; background: #171d1f; }
+.people span { flex: 1; font-size: 15px; color: #a9b4b0; }
+.people b { min-width: 24px; text-align: center; font-size: 26px; font-weight: 600; }
+.people button { width: 48px; height: 48px; border-radius: 12px; background: #2a3336; font-size: 26px; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+.keys button { height: clamp(48px, 8dvh, 64px); border-radius: 14px; background: #1d2427; font-size: 28px; }
+.keys button:active, .people button:active { background: #3a4649; }
+#save { height: 60px; border-radius: 16px; background: #7dd3a8; color: #07130d; font-size: 20px; font-weight: 700; }
+#save:disabled { opacity: .4; }
+#msg { margin: 0; min-height: 20px; text-align: center; font-size: 15px; color: #ffb4a2; }
+#done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+#done h2 { margin: 0; font-size: 32px; color: #7dd3a8; }
+#done p { margin: 0; }
+#sum { font-size: 22px; }
+#fix { min-height: 48px; padding: 0 24px; border: 1px solid #56635e; border-radius: 12px; background: none; }
+</style>
+</head>
+<body>
+<main id="form">
+  <h1>Fim de viagem</h1>
+  <button class="field big" data-f="c"><small>Consumo (L/100 km)</small><b></b></button>
+  <div class="two">
+    <button class="field" data-f="t"><small>Portagem (€)</small><b></b></button>
+    <button class="field" data-f="p"><small>Parque (€)</small><b></b></button>
+  </div>
+  <div class="people"><span>Pessoas além de ti</span><button id="less" aria-label="Menos uma pessoa">−</button><b id="n"></b><button id="more" aria-label="Mais uma pessoa">+</button></div>
+  <p id="msg" role="alert"></p>
+  <div class="keys" id="keys"></div>
+  <button id="save">Guardar</button>
+</main>
+<main id="saved" hidden>
+  <div id="done"><h2 id="title"></h2><p id="sum"></p><p id="note" class="muted" role="status"></p><button id="fix">Corrigir</button></div>
+</main>
+<script src="viagem.js"></script>
+</body>
+</html>

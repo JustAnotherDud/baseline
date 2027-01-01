@@ -1,5 +1,5 @@
 // Só para a pasta viagem/: abre já da cache (também sem rede) e atualiza-a por trás para a próxima vez.
-const CACHE = 'viagem-3';
+const CACHE = 'viagem-4';
 const FILES = ['./', 'viagem.js'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('viagem-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

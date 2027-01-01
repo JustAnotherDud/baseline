@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#101416">
-<title>Fim de viagem</title>
+<title>Viagem</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <!-- Aberta pela tag NFC do carro: .../viagem/#t=TOKEN. Grava na Edge Function trip-input do sync_hub
@@ -24,13 +24,29 @@ h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .field b { font-size: 26px; font-weight: 600; line-height: 1.15; }
 .field.big b { font-size: 64px; font-weight: 700; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.people { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 16px; background: #171d1f; }
-.people span { flex: 1; font-size: 15px; color: #a9b4b0; }
-.people b { min-width: 24px; text-align: center; font-size: 26px; font-weight: 600; }
-.people button { width: 48px; height: 48px; border-radius: 12px; background: #2a3336; font-size: 26px; }
+nav { max-width: 430px; margin: 0 auto; padding: 12px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+nav button { height: 44px; border-radius: 12px; background: none; color: #a9b4b0; font-size: 16px; font-weight: 600; }
+nav button[aria-pressed=true] { background: #2a3336; color: #f2f4f3; }
+#ctx { display: flex; align-items: center; gap: 12px; }
+#ctx div { flex: 1; min-width: 0; }
+#ctx h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cancel { min-height: 44px; padding: 0 16px; border-radius: 12px; background: #2a3336; font-size: 15px; }
+#total { margin: 0; padding: 12px 14px; border-radius: 16px; background: #171d1f; font-size: 15px; color: #a9b4b0; }
+#total b { display: block; font-size: 20px; color: #f2f4f3; }
+#rows h2 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; color: #a9b4b0; }
+#rows h2:first-child { margin-top: 0; }
+.trip { width: 100%; min-height: 60px; margin-bottom: 6px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 14px; background: #171d1f; }
+button.trip:active { background: #2a3336; }
+.trip > span { display: flex; flex-direction: column; gap: 2px; }
+.trip > span:first-child { flex: 1; min-width: 0; }
+.trip > span:last-child { align-items: flex-end; white-space: nowrap; }
+.trip b { font-size: 16px; font-weight: 600; }
+.trip > span:first-child b { overflow-wrap: anywhere; }
+.trip small { font-size: 13px; color: #a9b4b0; }
+.trip .todo { color: #f0b866; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keys button { height: clamp(44px, 7.4vh, 60px); border-radius: 14px; background: #1d2427; font-size: 28px; }
-.keys button:active, .people button:active { background: #3a4649; }
+.keys button:active { background: #3a4649; }
 #save { height: 60px; border-radius: 16px; background: #7dd3a8; color: #07130d; font-size: 20px; font-weight: 700; }
 /* Colada ao fundo: o Guardar vê-se sempre, mesmo que o ecrã útil seja mais pequeno do que o anunciado. */
 .end { position: sticky; bottom: 8px; background: #101416; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
@@ -47,20 +63,25 @@ h1 { margin: 0; font-size: 20px; font-weight: 600; }
 </style>
 </head>
 <body>
+<nav id="tabs"><button data-tab="form">Registar</button><button data-tab="list">Viagens</button></nav>
 <main id="form">
-  <h1>Fim de viagem</h1>
+  <div id="ctx" hidden><div><h1 id="ctxTitle"></h1><small id="ctxWhen" class="muted"></small></div><button id="cancel">Cancelar</button></div>
   <button class="field big" data-f="c"><small>Consumo (L/100 km)</small><b></b></button>
   <div class="two">
     <button class="field" data-f="t"><small>Portagem (€)</small><b></b></button>
     <button class="field" data-f="p"><small>Parque (€)</small><b></b></button>
   </div>
-  <div class="people"><span>Pessoas além de ti</span><button id="less" aria-label="Menos uma pessoa">−</button><b id="n"></b><button id="more" aria-label="Mais uma pessoa">+</button></div>
   <p id="msg" role="alert"></p>
   <div class="keys" id="keys"></div>
   <div class="end"><button id="next">Seguinte</button><button id="save">Guardar</button></div>
 </main>
 <main id="saved" hidden>
   <div id="done"><h2 id="title"></h2><p id="sum"></p><p id="note" class="muted" role="status"></p><button id="fix">Corrigir</button></div>
+</main>
+<main id="list" hidden>
+  <p id="listMsg" class="muted" role="status" style="margin: 0"></p>
+  <p id="total" hidden></p>
+  <div id="rows"></div>
 </main>
 <script src="viagem.js"></script>
 </body>

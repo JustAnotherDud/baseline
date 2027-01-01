@@ -29,5 +29,5 @@ async function whileSaving(p) {
   try { return await p; } finally { savesInFlight--; }
 }
 
-const APP_VERSION = '20261231d';
+const APP_VERSION = '20270101';
 

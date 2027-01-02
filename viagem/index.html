@@ -59,11 +59,24 @@ button.trip:active { background: #2a3336; }
 #done h2 { margin: 0; font-size: 32px; color: #7dd3a8; }
 #done p { margin: 0; }
 #sum { font-size: 22px; }
+#vw { max-width: 430px; margin: 12px auto 0; padding: 0 16px; }
+#vw form { padding: 14px; border-radius: 16px; background: #171d1f; border: 2px solid #f0b866; display: flex; flex-direction: column; gap: 10px; }
+#vw p { margin: 0; font-size: 15px; }
+#vw div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#vw input { width: 100%; height: 52px; padding: 0 14px; border: 2px solid #56635e; border-radius: 12px; background: #101416; color: inherit; font: 600 22px system-ui, sans-serif; letter-spacing: 4px; }
+#vw button { min-height: 48px; border-radius: 12px; background: #2a3336; font-weight: 600; }
+#vw button[type=submit] { background: #7dd3a8; color: #07130d; }
+#vw button:disabled { opacity: .4; }
 #fix { min-height: 48px; padding: 0 24px; border: 1px solid #56635e; border-radius: 12px; background: none; }
 </style>
 </head>
 <body>
 <nav id="tabs"><button data-tab="form">Registar</button><button data-tab="list">Viagens</button></nav>
+<section id="vw" hidden><form id="vwForm">
+  <p id="vwMsg" role="status"></p>
+  <input id="vwCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" aria-label="Código da VW">
+  <div><button type="button" id="vwNew">Pedir código novo</button><button type="submit">Enviar</button></div>
+</form></section>
 <main id="form">
   <div id="ctx" hidden><div><h1 id="ctxTitle"></h1><small id="ctxWhen" class="muted"></small></div><button id="cancel">Cancelar</button></div>
   <button class="field big" data-f="c"><small>Consumo (L/100 km)</small><b></b></button>

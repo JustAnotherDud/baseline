@@ -1,7 +1,9 @@
 // App «Viagem»: tab Registar (aberta pela tag NFC do carro) e tab Viagens (últimos 30 dias, editar os últimos 7).
 // Um registo fica primeiro no telemóvel (fila) e só sai da fila quando o servidor
 // responde: sem rede (parque subterrâneo) segue na próxima abertura, com a hora do toque.
+// O consumo vem sozinho do site da VW (function vw-trips). Quando a VW pede um código por mail, aparece aqui a caixa.
 const API = 'https://yvsjchzvoikqlpbqsphs.supabase.co/functions/v1/trip-input';
+const API_VW = 'https://yvsjchzvoikqlpbqsphs.supabase.co/functions/v1/vw-trips';
 const LIMITS = { c: [2, 20, 'Consumo'], t: [0, 50, 'Portagem'], p: [0, 100, 'Parque'] };
 
 function toNumber(s) { return s === '' ? null : parseFloat(s.replace(',', '.')); }
@@ -222,6 +224,33 @@ function initPage() {
       : res === 'rede' ? 'Guardado no telemóvel, segue quando houver rede.' : `Não gravou: ${res}`;
   }
 
+  // -- Código da VW --
+  async function vw(body) {
+    const r = await fetch(API_VW, { method: 'POST', body: JSON.stringify({ ...body, t: token() }), signal: AbortSignal.timeout(90000) });
+    return r.json();
+  }
+  function drawVw(st) {
+    $('vw').hidden = !st.needs_code;
+    $('vwCode').disabled = !st.ready;
+    $('vwMsg').textContent = st.ready ? 'A VW enviou-te um código por mail para ler os consumos. Escreve-o aqui.' : 'A VW quer um código para ler os consumos. Pede um novo.';
+  }
+  async function checkVw() {
+    if (!token()) return;
+    try { const st = await vw({ status: true }); if (!st.error) drawVw(st); } catch { /* sem rede: vê-se na próxima abertura */ }
+  }
+  async function askVw(body, busy) {
+    const buttons = $('vwForm').querySelectorAll('button');
+    $('vwMsg').textContent = busy; buttons.forEach((b) => { b.disabled = true; });
+    try {
+      const st = await vw(body);
+      if (st.error) { $('vwMsg').textContent = st.error; return; }
+      $('vwCode').value = ''; drawVw(st);
+      if (!st.needs_code) { show('list'); drawList(); await load(); $('listMsg').textContent = 'Ligado à VW. Os consumos passam a entrar sozinhos.'; }
+    } catch { $('vwMsg').textContent = 'Não consegui falar com o servidor. Tenta outra vez.'; } finally { buttons.forEach((b) => { b.disabled = false; }); }
+  }
+  $('vwForm').onsubmit = (e) => { e.preventDefault(); const code = $('vwCode').value.trim(); if (code) askVw({ code }, 'A confirmar…'); };
+  $('vwNew').onclick = () => askVw({ start: true }, 'A pedir o código…');
+
   document.querySelectorAll('[data-tab]').forEach((b) => {
     b.onclick = async () => {
       if (b.dataset.tab === 'form') { if (trip || waiting || !$('saved').hidden) reset(); show('form'); draw(); return; }
@@ -248,12 +277,13 @@ function initPage() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (Date.now() - hiddenAt > 3 * 60000) fresh();
-    flush();
+    flush(); checkVw();
   });
   window.addEventListener('hashchange', fresh);
   window.addEventListener('online', flush);
   fresh();
   flush();
+  checkVw();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
